@@ -76,9 +76,10 @@ class ScheduleController extends Controller
         $vacancyIds = array_values(array_unique($data['vacancy_ids'] ?? [$data['vacancy_id']]));
         $attributes = Arr::except($data, ['vacancy_ids', 'vacancy_id']);
 
-        DB::transaction(function () use ($vacancyIds, $attributes, $action, $request): void {
+        $schedule = DB::transaction(function () use ($vacancyIds, $attributes, $action, $request): ?ExamInterviewSchedule {
+            $schedule = null;
             foreach (Vacancy::whereIn('id', $vacancyIds)->get() as $vacancy) {
-                $action->handle(
+                $schedule = $action->handle(
                     vacancy: $vacancy,
                     title: $attributes['title'],
                     type: ExamInterviewType::from($attributes['type']),
@@ -90,9 +91,16 @@ class ScheduleController extends Controller
                     createdBy: $request->user(),
                 );
             }
+
+            return $schedule;
         });
 
-        return redirect()->route('admin.schedules.index')
+        // A joint session continues to the page that invites all its positions at once.
+        $continue = count($vacancyIds) > 1 && $schedule !== null && $request->user()->can($schedule->type->invitePermission());
+
+        return ($continue
+            ? redirect()->route('admin.schedules.bulk-invite', ['session' => $schedule->id])
+            : redirect()->route('admin.schedules.index'))
             ->with('success', count($vacancyIds) > 1
                 ? __('messages.schedules_created', ['count' => count($vacancyIds)])
                 : __('messages.schedule_created'));

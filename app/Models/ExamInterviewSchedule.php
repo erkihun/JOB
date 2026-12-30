@@ -5,6 +5,7 @@ namespace App\Models;
 use App\Enums\ExamInterviewType;
 use App\Models\Concerns\HasOrderedUuid;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -74,6 +75,29 @@ class ExamInterviewSchedule extends Model
             : $start->addMinutes(self::DEFAULT_DURATION_MINUTES);
 
         return [$start, $end];
+    }
+
+    /**
+     * Rows created together for several positions are one session to applicants:
+     * same type, title, time and venue. This key groups them.
+     */
+    public function sessionKey(): string
+    {
+        return implode('|', [
+            $this->type->value, $this->title, $this->starts_at?->toDateTimeString(), $this->ends_at?->toDateTimeString(), $this->venue,
+        ]);
+    }
+
+    /** Every position of the same joint session, including the given one. */
+    public function scopeSameSessionAs(Builder $query, self $schedule): void
+    {
+        $query->where([
+            'type' => $schedule->type->value,
+            'title' => $schedule->title,
+            'starts_at' => $schedule->starts_at,
+            'ends_at' => $schedule->ends_at,
+            'venue' => $schedule->venue,
+        ]);
     }
 
     public function vacancy(): BelongsTo

@@ -28,4 +28,10 @@ enum ExamInterviewType: string
     {
         return $this !== self::Interview;
     }
+
+    /** Permission needed to invite applicants to a session of this type. */
+    public function invitePermission(): string
+    {
+        return $this->isExamLike() ? 'exams.assign-applicants' : 'interviews.assign-applicants';
+    }
 }

@@ -11,6 +11,16 @@
     $user = auth()->user();
     $canRecord = fn ($schedule) => $user->hasAnyRole(['super_admin', 'admin', 'hr_manager'])
         || $user->hasPermissionTo($schedule->type->isExamLike() ? 'exams.record-results' : 'interviews.record-results');
+    $scheduleUrl = fn ($schedule) => $canRecord($schedule) ? route('admin.schedules.results', $schedule) : route('admin.schedules.edit', $schedule);
+    // A joint session (one row per position) is a single calendar entry for people who can invite to it.
+    $calendarEntries = fn ($items) => $items
+        ->groupBy(fn ($s) => $user->can($s->type->invitePermission()) ? $s->sessionKey() : $s->id)
+        ->map(fn ($group) => (object) [
+            'schedule' => $group->first(),
+            'positions' => $group->count(),
+            'vacancies' => $group->map(fn ($s) => $s->vacancy?->title)->filter()->implode(', '),
+            'url' => $group->count() > 1 ? route('admin.schedules.bulk-invite', ['session' => $group->first()->id]) : $scheduleUrl($group->first()),
+        ])->values();
     $keep = request()->only(['vacancy_id', 'type']);
     $monthUrl = fn ($m) => route('admin.schedules.index', $keep + ['view' => 'calendar', 'month' => $m->format('Y-m')]);
     $weekdays = collect(range(0, 6))->map(fn ($i) => $gridStart->copy()->addDays($i)->locale($locale)->translatedFormat('D'));
@@ -19,6 +29,9 @@
 <div class="space-y-5">
 
     <x-admin.page-header :title="__('menus.schedules')" :description="__('messages.schedules_intro')">
+        @canany(['exams.assign-applicants', 'interviews.assign-applicants'])
+        <a href="{{ route('admin.schedules.bulk-invite') }}" class="btn btn-secondary">{{ __('messages.bulk_invite') }}</a>
+        @endcanany
         <a href="{{ route('admin.schedules.create') }}" class="btn btn-primary">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
             {{ __('messages.add_schedule') }}
@@ -96,7 +109,7 @@
             <div class="grid grid-cols-7">
                 @for($day = $gridStart->copy(); $day->lte($gridEnd); $day->addDay())
                 @php
-                    $items = $calendarSchedules->get($day->toDateString(), collect());
+                    $items = $calendarEntries($calendarSchedules->get($day->toDateString(), collect()));
                     $inMonth = $day->isSameMonth($month);
                     $isToday = $day->isToday();
                 @endphp
@@ -110,12 +123,14 @@
                         @endif
                     </div>
                     <ul class="space-y-1">
-                        @foreach($items->take(3) as $s)
+                        @foreach($items->take(3) as $entry)
+                        @php $s = $entry->schedule; @endphp
                         <li>
-                            <a href="{{ $canRecord($s) ? route('admin.schedules.results', $s) : route('admin.schedules.edit', $s) }}"
-                               title="{{ $s->title }} · {{ $s->vacancy?->title }} · {{ $s->venue }}"
+                            <a @if($entry->url) href="{{ $entry->url }}" @endif
+                               title="{{ $s->title }} · {{ $entry->vacancies }} · {{ $s->venue }}"
                                class="block truncate rounded border-l-4 px-1.5 py-1 text-xs font-medium hover:brightness-95 {{ $typeStyles[$s->type->value][1] ?? '' }}">
                                 <span class="font-semibold tabular-nums">{{ substr((string) $s->start_time, 0, 5) }}</span> {{ $s->title }}
+                                @if($entry->positions > 1)<span class="block truncate font-normal">{{ trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) }}</span>@endif
                             </a>
                         </li>
                         @endforeach
@@ -138,12 +153,13 @@
                     <p class="text-xl font-bold">{{ $d->day }}</p>
                 </div>
                 <ul class="min-w-0 flex-1 space-y-1.5">
-                    @foreach($items as $s)
+                    @foreach($calendarEntries($items) as $entry)
+                    @php $s = $entry->schedule; @endphp
                     <li>
-                        <a href="{{ $canRecord($s) ? route('admin.schedules.results', $s) : route('admin.schedules.edit', $s) }}"
+                        <a @if($entry->url) href="{{ $entry->url }}" @endif
                            class="block rounded border-l-4 px-2.5 py-1.5 text-sm {{ $typeStyles[$s->type->value][1] ?? '' }}">
                             <span class="font-semibold">{{ substr((string) $s->start_time, 0, 5) }} · {{ $s->title }}</span>
-                            <span class="block truncate text-xs opacity-80">{{ $s->vacancy?->title }} · {{ $s->venue }}</span>
+                            <span class="block truncate text-xs opacity-80">{{ $entry->positions > 1 ? trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) : $entry->vacancies }} · {{ $s->venue }}</span>
                         </a>
                     </li>
                     @endforeach

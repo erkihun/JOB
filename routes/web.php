@@ -11,6 +11,7 @@ use App\Http\Controllers\Admin\AdminProfileController;
 use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BackupController;
+use App\Http\Controllers\Admin\BulkInvitationController;
 use App\Http\Controllers\Admin\ExamInterviewResultController;
 use App\Http\Controllers\Admin\FinalResultAnnouncementController;
 use App\Http\Controllers\Admin\FinalResultController;
@@ -236,6 +237,14 @@ Route::prefix('admin')->name('admin.')->group(function () {
             ->only(['index', 'edit', 'update'])
             ->middleware('permission:roles.view')
             ->middlewareFor('update', 'permission:permissions.manage');
+
+        // Invite the eligible applicants of several positions at once.
+        Route::controller(BulkInvitationController::class)
+            ->middleware('permission:exams.assign-applicants|interviews.assign-applicants')
+            ->group(function (): void {
+                Route::get('/schedules/bulk-invite', 'create')->name('schedules.bulk-invite');
+                Route::post('/schedules/bulk-invite', 'store')->name('schedules.bulk-invite.store');
+            });
 
         Route::resource('schedules', ScheduleController::class)
             ->except(['show'])
