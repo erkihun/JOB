@@ -135,6 +135,9 @@
                                 <span class="block font-semibold tabular-nums" style="white-space: normal">{{ et_time($s->start_time) }}</span> {{ $s->title }}
                                 @if($entry->positions > 1)<span class="block truncate font-normal">{{ trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) }}</span>@endif
                             </a>
+                            @can('schedules.manage')
+                            <a href="{{ route('admin.schedules.edit', $s) }}" class="link-action px-1.5 text-xs" aria-label="{{ __('messages.edit') }}: {{ $s->title }}">{{ __('messages.edit') }}</a>
+                            @endcan
                         </li>
                         @endforeach
                         @if($items->count() > 3)
@@ -164,6 +167,9 @@
                             <span class="font-semibold">{{ et_time($s->start_time) }} · {{ $s->title }}</span>
                             <span class="block truncate text-xs opacity-80">{{ $entry->positions > 1 ? trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) : $entry->vacancies }} · {{ $s->venue }}</span>
                         </a>
+                        @can('schedules.manage')
+                        <a href="{{ route('admin.schedules.edit', $s) }}" class="link-action px-1.5 text-[13px]" aria-label="{{ __('messages.edit') }}: {{ $s->title }}">{{ __('messages.edit') }}</a>
+                        @endcan
                     </li>
                     @endforeach
                 </ul>
@@ -192,7 +198,13 @@
                 <tbody class="divide-y divide-gray-100">
                     @forelse($schedules as $schedule)
                     <tr class="table-row">
-                        <td class="table-td font-semibold">{{ $schedule->title }}</td>
+                        <td class="table-td font-semibold">
+                            @can('schedules.manage')
+                            <a href="{{ route('admin.schedules.edit', $schedule) }}" class="link-action">{{ $schedule->title }}</a>
+                            @else
+                            {{ $schedule->title }}
+                            @endcan
+                        </td>
                         <td class="table-td"><span class="{{ $typeStyles[$schedule->type->value][0] ?? 'badge-gray' }} badge-dot">{{ $schedule->type->getLabel() }}</span></td>
                         <td class="table-td table-td-muted hidden sm:table-cell">{{ $schedule->vacancy?->title }}</td>
                         <td class="table-td tabular-nums">

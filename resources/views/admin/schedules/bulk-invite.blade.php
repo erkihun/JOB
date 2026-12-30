@@ -114,6 +114,9 @@
                 </div>
                 <div class="flex flex-wrap items-center gap-3">
                     <span class="{{ $typeBadges[$first->type->value] ?? 'badge-gray' }} badge-dot">{{ $first->type->getLabel() }}</span>
+                    @can('schedules.manage')
+                    <a href="{{ route('admin.schedules.edit', $first) }}" class="btn btn-secondary btn-sm">{{ __('messages.edit') }}</a>
+                    @endcan
                     @if($items->count() > 1 && $total > 0)
                     <label class="flex cursor-pointer items-center gap-2 text-sm font-semibold text-gray-800">
                         <input type="checkbox" class="form-check" :checked="isAll('{{ $group }}')" @change="toggle('{{ $group }}')">

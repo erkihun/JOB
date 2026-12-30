@@ -71,6 +71,7 @@ return [
         'deadline_extended' => 'Deadline Extended',
         'exam_invitation' => 'Exam Invitation',
         'interview_invitation' => 'Interview Invitation',
+        'schedule_changed' => 'Schedule Change',
         'screening_passed' => 'Screening Passed',
         'screening_failed' => 'Screening Failed',
         'correction_required' => 'Correction Required',

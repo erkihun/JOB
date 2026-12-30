@@ -68,7 +68,7 @@ class RenderNotificationTemplateAction
         $transKey = "notifications.{$key}.subject";
 
         if (trans()->has($transKey, $locale)) {
-            return trans($transKey, ['vacancy' => $vacancy, 'announcement' => $placeholders['announcement'] ?? $vacancy], $locale);
+            return trans($transKey, ['vacancy' => $vacancy, 'announcement' => $placeholders['announcement'] ?? $vacancy, 'type' => $placeholders['session_type'] ?? ''], $locale);
         }
 
         return $type->label();
@@ -111,6 +111,18 @@ class RenderNotificationTemplateAction
                 $t("{$type->value}.greeting", ['name' => $name]),
                 $t("{$type->value}.body", ['vacancy' => $vacancy]),
                 $t("{$type->value}.details", ['date' => $date, 'time' => $time, 'venue' => $venue]),
+                $instr ? $t("{$type->value}.instructions", ['instructions' => $instr]) : null,
+                $t("{$type->value}.closing"),
+            ]),
+            NotificationType::ScheduleChanged => array_filter([
+                $t("{$type->value}.greeting", ['name' => $name]),
+                $t("{$type->value}.body", ['vacancy' => $vacancy, 'type' => $placeholders['session_type'] ?? '']),
+                $t("{$type->value}.details", ['date' => $date, 'time' => $time, 'venue' => $venue]),
+                $t("{$type->value}.previous", [
+                    'old_date' => $placeholders['old_date'] ?? '',
+                    'old_time' => $placeholders['old_time'] ?? '',
+                    'old_venue' => $placeholders['old_venue'] ?? '',
+                ]),
                 $instr ? $t("{$type->value}.instructions", ['instructions' => $instr]) : null,
                 $t("{$type->value}.closing"),
             ]),

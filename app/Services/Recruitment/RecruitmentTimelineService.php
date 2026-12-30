@@ -541,8 +541,10 @@ final class RecruitmentTimelineService
 
     /**
      * Moving an existing session must not double-book anyone already invited.
+     *
+     * @param  list<string>  $movingTogether  schedules of the same joint session, moved in the same step
      */
-    public function rescheduleConflictViolation(ExamInterviewSchedule $schedule, CarbonInterface $startsAt, CarbonInterface $endsAt): ?string
+    public function rescheduleConflictViolation(ExamInterviewSchedule $schedule, CarbonInterface $startsAt, CarbonInterface $endsAt, array $movingTogether = []): ?string
     {
         if (! $schedule->exists) {
             return null;
@@ -557,7 +559,7 @@ final class RecruitmentTimelineService
         }
 
         $conflict = ExamInterviewApplicant::query()
-            ->where('schedule_id', '!=', $schedule->id)
+            ->whereNotIn('schedule_id', [$schedule->id, ...$movingTogether])
             ->whereHas('application', fn ($q) => $q->whereIn('applicant_id', $applicantIds))
             ->whereHas('schedule', fn ($q) => $q->where('starts_at', '<', $endsAt)->where('ends_at', '>', $startsAt))
             ->exists();

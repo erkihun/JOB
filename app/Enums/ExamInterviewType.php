@@ -10,9 +10,9 @@ enum ExamInterviewType: string
     case Interview = 'interview';
     case Practical = 'practical';
 
-    public function getLabel(): string
+    public function getLabel(?string $locale = null): string
     {
-        return __('statuses.exam_interview_type.'.$this->value);
+        return __('statuses.exam_interview_type.'.$this->value, [], $locale);
     }
 
     public function label(): string

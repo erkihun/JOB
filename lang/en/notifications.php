@@ -50,6 +50,15 @@ return [
         'instructions' => 'Instructions: :instructions',
         'closing' => 'Please confirm your attendance by contacting us.',
     ],
+    'schedule_changed' => [
+        'subject' => 'Schedule change (:type) – :vacancy',
+        'greeting' => 'Dear :name,',
+        'body' => 'The schedule you were called to for :vacancy (:type) has changed. Please attend at the new time and place.',
+        'details' => 'New: Date: :date | Time: :time | Venue: :venue',
+        'previous' => 'Previous (no longer valid): Date: :old_date | Time: :old_time | Venue: :old_venue',
+        'instructions' => 'Instructions: :instructions',
+        'closing' => 'Please arrive 15 minutes early with a valid ID.',
+    ],
     'selected' => [
         'subject' => 'Congratulations – Selected for :vacancy',
         'greeting' => 'Dear :name,',

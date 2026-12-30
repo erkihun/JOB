@@ -8,6 +8,7 @@ enum NotificationType: string
 {
     case ExamInvitation = 'exam_invitation';
     case InterviewInvitation = 'interview_invitation';
+    case ScheduleChanged = 'schedule_changed';
     case ScreeningPassed = 'screening_passed';
     case ScreeningFailed = 'screening_failed';
     case CorrectionRequired = 'correction_required';
@@ -40,6 +41,7 @@ enum NotificationType: string
 
         return match ($this) {
             self::ExamInvitation, self::InterviewInvitation => [...$common, 'date', 'time', 'venue', 'instructions'],
+            self::ScheduleChanged => [...$common, 'session_type', 'date', 'time', 'venue', 'old_date', 'old_time', 'old_venue', 'instructions'],
             self::ScreeningPassed, self::ScreeningFailed, self::CorrectionRequired => [...$common, 'remark'],
             self::Selected, self::Waitlisted, self::NotSelected => [...$common, 'message'],
             self::General => ['applicant_name', 'message', 'contact_information'],
@@ -54,7 +56,7 @@ enum NotificationType: string
         return match ($this) {
             self::ApplicationSubmitted, self::CorrectionRequired, self::DeadlineExtended => 'application',
             self::ScreeningPassed, self::ScreeningFailed => 'screening',
-            self::ExamInvitation, self::InterviewInvitation => 'assessment',
+            self::ExamInvitation, self::InterviewInvitation, self::ScheduleChanged => 'assessment',
             self::Selected, self::Waitlisted, self::NotSelected => 'final',
             self::General => 'general',
         };

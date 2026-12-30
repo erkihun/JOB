@@ -289,9 +289,12 @@ function ethiopianDatepicker(fieldName, gcInitialValue, maxGcValue, minGcValue, 
         _ethiopicEpoch: 1724221,
 
         gToJdn(y, m, d) {
-            return Math.floor((1461 * (y + 4800 + Math.floor((m - 14) / 12))) / 4)
-                + Math.floor((367 * (m - 2 - 12 * Math.floor((m - 14) / 12))) / 12)
-                - Math.floor((3 * Math.floor((y + 4900 + Math.floor((m - 14) / 12)) / 100)) / 4)
+            // The formula truncates toward zero, as intdiv() does. Math.floor would turn
+            // the negative (m - 14) / 12 into the wrong number and shift the date.
+            const a = Math.trunc((m - 14) / 12);
+            return Math.floor((1461 * (y + 4800 + a)) / 4)
+                + Math.floor((367 * (m - 2 - 12 * a)) / 12)
+                - Math.floor((3 * Math.floor((y + 4900 + a) / 100)) / 4)
                 + d - 32075;
         },
 

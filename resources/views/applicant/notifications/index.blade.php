@@ -13,6 +13,7 @@
         'correction_required' => 'bg-accent-muted text-accent-dark',
         'exam_invitation' => 'bg-accent-muted text-accent-dark',
         'interview_invitation' => 'bg-accent-muted text-accent-dark',
+        'schedule_changed' => 'bg-accent-muted text-accent-dark',
     ];
 @endphp
 <div class="space-y-6">

@@ -73,6 +73,7 @@ return [
         'deadline_extended' => 'የጊዜ ገደብ ማራዘሚያ',
         'exam_invitation' => 'የፈተና ጥሪ',
         'interview_invitation' => 'የቃለ መጠይቅ ጥሪ',
+        'schedule_changed' => 'የመርሐ ግብር ለውጥ',
         'screening_passed' => 'የማጣሪያ ማለፍ ማሳወቂያ',
         'screening_failed' => 'የማጣሪያ ውጤት ማሳወቂያ',
         'correction_required' => 'የማስተካከያ ጥያቄ',

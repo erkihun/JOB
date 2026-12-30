@@ -1,5 +1,7 @@
 @php
     $isEdit = $schedule->exists;
+    $sessionRows ??= collect();
+    $isJoint = $sessionRows->count() > 1;
     $vacancyLabels = $vacancies->mapWithKeys(fn ($v) => [$v->id => trim(($v->code ? $v->code.' — ' : '').$v->title)]);
     $typeMeta = [
         'exam' => [__('messages.type_exam_hint'), 'M9 12h6m-6 4h6m2 5H7a2 2 0 01-2-2V5a2 2 0 012-2h5.586a1 1 0 01.707.293l5.414 5.414a1 1 0 01.293.707V19a2 2 0 01-2 2z'],
@@ -17,6 +19,8 @@
         title: @js((string) old('title', $schedule->title ?? '')),
         vacancy: @js((string) old('vacancy_id', $schedule->vacancy_id ?? '')),
         selected: @js($selectedVacancies),
+        whole: @js($isJoint && (bool) old('whole_session', true)),
+        invited: @js(['all' => (int) $sessionRows->sum('invited_count'), 'one' => (int) $sessionRows->firstWhere('id', $schedule->id)?->invited_count]),
         search: '',
         multi: @js(! $isEdit),
         matches(id) { return !this.search || (this.vacancies[id] || '').toLowerCase().includes(this.search.toLowerCase()); },
@@ -37,6 +41,7 @@
         types: @js($typeLabels),
         notSet: @js(__('messages.not_set')),
         get vacancyLabel() {
+            if (this.whole) return @js(trans_choice('messages.positions_count', $sessionRows->count(), ['count' => $sessionRows->count()]));
             if (this.chosen.length === 0) return this.notSet;
             if (this.chosen.length === 1) return this.vacancies[this.chosen[0]];
             return @js(__('messages.vacancies_selected')).replace(':count', this.chosen.length);
@@ -87,7 +92,7 @@
         <x-admin.form-section number="1" :title="__('messages.schedule_section_what')" :description="__('messages.schedule_section_what_hint')">
             <fieldset>
                 <legend class="form-label">{{ __('dashboard.table.type') }} <span class="form-required">*</span></legend>
-                <div class="grid gap-3 sm:grid-cols-3">
+                <div class="grid gap-3" style="grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr))">
                     @foreach($types as $t)
                     @php [$hint, $icon] = $typeMeta[$t->value] ?? ['', 'M12 6v6l4 2']; @endphp
                     <label class="flex cursor-pointer items-start gap-3 rounded-xl border-2 p-4 transition"
@@ -107,8 +112,27 @@
                 @error('type')<p class="form-error">{{ $message }}</p>@enderror
             </fieldset>
 
+            @if($isJoint)
+            {{-- One session shared by several positions: change them together unless told otherwise --}}
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-4">
+                <input type="hidden" name="whole_session" value="0">
+                <label class="flex cursor-pointer items-start gap-3 text-sm">
+                    <input type="checkbox" name="whole_session" value="1" x-model="whole" class="form-check mt-0.5" @checked((bool) old('whole_session', true))>
+                    <span>
+                        <span class="block font-semibold text-gray-900">{{ __('messages.schedule_whole_session', ['count' => $sessionRows->count()]) }}</span>
+                        <span class="block text-[13px] text-gray-600">{{ __('messages.schedule_whole_session_hint') }}</span>
+                    </span>
+                </label>
+                <ul class="mt-3 space-y-1 text-sm text-gray-800" x-show="whole">
+                    @foreach($sessionRows as $row)
+                    <li>{{ $vacancyLabels[$row->vacancy_id] ?? $row->vacancy?->title }}</li>
+                    @endforeach
+                </ul>
+            </div>
+            @endif
+
             @if($isEdit)
-            <div>
+            <div x-show="!whole">
                 <label for="vacancy_id" class="form-label">{{ __('menus.vacancies') }} <span class="form-required">*</span></label>
                 <select id="vacancy_id" name="vacancy_id" x-model="vacancy" class="form-select @error('vacancy_id') form-input-error @enderror">
                     <option value="">{{ __('messages.select_vacancy') }}</option>
@@ -260,7 +284,7 @@
                     <dl class="mt-4 space-y-2.5 text-sm">
                         @foreach([
                             ['M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', __('dashboard.table.date'), 'dateLabel'],
-                            ['M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', __('dashboard.table.time'), "start && end && !endBeforeStart ? ethiopian(start).replace(' ' + clock.name, '') + ' – ' + ethiopian(end) : (ethiopian(start) || notSet)"],
+                            ['M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', __('dashboard.table.time'), "start && end && !endBeforeStart ? ethiopian(start).replace(' ' + clock.name, '') + ' – ' + ethiopian(end, Math.floor(start.slice(0, 2) / 6) !== Math.floor(end.slice(0, 2) / 6)) : (ethiopian(start) || notSet)"],
                             ['M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z', __('dashboard.table.venue'), 'venue || notSet'],
                         ] as [$icon, $label, $expr])
                         <div class="flex gap-2.5">
@@ -281,7 +305,12 @@
                     </button>
                     <a href="{{ route('admin.schedules.index') }}" class="btn btn-secondary w-full">{{ __('messages.cancel') }}</a>
                 </div>
+                @if($isEdit)
+                <p class="text-[13px] text-gray-600" x-show="(whole ? invited.all : invited.one) > 0" x-cloak
+                   x-text="@js(__('messages.schedule_change_notice')).replace(':count', whole ? invited.all : invited.one)"></p>
+                @else
                 <p class="text-[13px] text-gray-600">{{ __('messages.schedule_next_step') }}</p>
+                @endif
             </div>
         </section>
     </aside>

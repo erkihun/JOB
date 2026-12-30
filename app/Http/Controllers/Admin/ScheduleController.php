@@ -121,16 +121,26 @@ class ScheduleController extends Controller
         $vacancies = Vacancy::orderBy('title->en')->get(['id', 'title', 'code']);
         $types = ExamInterviewType::cases();
 
-        return view('admin.schedules.edit', compact('schedule', 'vacancies', 'types'));
+        // The positions of the same joint session, and how many people each has called.
+        $sessionRows = ExamInterviewSchedule::query()->sameSessionAs($schedule)->with('vacancy')
+            ->withCount(['assignedApplicants as invited_count' => fn ($q) => $q->where('status', 'invited')])
+            ->get();
+
+        return view('admin.schedules.edit', compact('schedule', 'vacancies', 'types', 'sessionRows'));
     }
 
     public function update(Request $request, ExamInterviewSchedule $schedule, CreateExamInterviewScheduleAction $action): RedirectResponse
     {
-        $data = $request->validate($this->rules());
-        $action->update($schedule, $data, $request->user());
+        $data = $request->validate($this->rules() + ['whole_session' => ['sometimes', 'boolean']]);
+        $result = $action->update($schedule, Arr::except($data, 'whole_session'), $request->user(), $request->boolean('whole_session'));
+        $positions = $result['schedules']->count();
 
         return redirect()->route('admin.schedules.index')
-            ->with('success', __('messages.schedule_updated'));
+            ->with('success', implode(' ', array_filter([
+                __('messages.schedule_updated'),
+                $positions > 1 ? __('messages.schedule_updated_positions', ['count' => $positions]) : null,
+                $result['notified'] > 0 ? trans_choice('messages.schedule_updated_notified', $result['notified'], ['count' => $result['notified']]) : null,
+            ])));
     }
 
     public function destroy(Request $request, ExamInterviewSchedule $schedule, CreateExamInterviewScheduleAction $action): RedirectResponse

@@ -50,6 +50,15 @@ return [
         'instructions' => 'መመሪያ፦ :instructions',
         'closing' => 'እባክዎ በተገለጸው ቀን፣ ሰዓት እና ቦታ ላይ ይገኙ።',
     ],
+    'schedule_changed' => [
+        'subject' => 'የመርሐ ግብር ለውጥ (:type) – :vacancy',
+        'greeting' => 'ውድ :name,',
+        'body' => 'ለ :vacancy የተጠሩበት መርሐ ግብር (:type) ተቀይሯል። እባክዎ በአዲሱ መርሐ ግብር ይገኙ።',
+        'details' => 'አዲስ፦ ቀን፦ :date | ሰዓት፦ :time | ቦታ፦ :venue',
+        'previous' => 'የቀድሞ (የተሰረዘ)፦ ቀን፦ :old_date | ሰዓት፦ :old_time | ቦታ፦ :old_venue',
+        'instructions' => 'መመሪያ፦ :instructions',
+        'closing' => 'እባክዎ ከተያዘው ሰዓት ቢያንስ 15 ደቂቃ ቀድመው ከሕጋዊ መታወቂያዎ ጋር ይገኙ።',
+    ],
     'selected' => [
         'subject' => 'እንኳን ደስ አለዎ – ለ :vacancy ተመርጠዋል',
         'greeting' => 'ውድ :name,',

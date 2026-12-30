@@ -6,6 +6,7 @@ namespace App\Actions\Notifications;
 
 use App\Actions\Audit\LogAuditAction;
 use App\Actions\Settings\ApplyMailSettings;
+use App\Enums\ExamInterviewType;
 use App\Enums\NotificationType;
 use App\Jobs\SendApplicantNotificationJob;
 use App\Models\Applicant;
@@ -47,8 +48,13 @@ class SendApplicantNotificationAction
                 $placeholders[$key] = et_date($placeholders[$key], 'Y-m-d', $locale);
             }
         }
-        if (filled($placeholders['time'] ?? null)) {
-            $placeholders['time'] = et_time((string) $placeholders['time'], locale: $locale);
+        foreach (['time' => 'end_time', 'old_time' => 'old_end_time'] as $start => $end) {
+            if (filled($placeholders[$start] ?? null)) {
+                $placeholders[$start] = et_time((string) $placeholders[$start], $placeholders[$end] ?? null, $locale);
+            }
+        }
+        if (($placeholders['session_type'] ?? null) instanceof ExamInterviewType) {
+            $placeholders['session_type'] = $placeholders['session_type']->getLabel($locale);
         }
 
         $rendered = $this->renderer->handle($type, $placeholders, $locale);
