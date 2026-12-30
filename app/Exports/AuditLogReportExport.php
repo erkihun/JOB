@@ -34,7 +34,7 @@ class AuditLogReportExport extends ApplicantsReportExport
         $rows = [];
         foreach ($query->lazy() as $log) {
             $rows[] = [
-                $log->created_at?->format('Y-m-d H:i:s') ?? '',
+                $log->created_at ? et_date($log->created_at, 'Y-m-d H:i:s') : '',
                 $log->user?->name ?? 'System',
                 $log->action,
                 $log->module,

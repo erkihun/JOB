@@ -147,7 +147,7 @@
                         </span>
                         <svg class="mt-1 h-4 w-4 shrink-0 text-gray-400 transition group-open:rotate-180" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7"/></svg>
                     </summary>
-                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ $message->message }}</p>
+                    <p class="mt-2 whitespace-pre-line text-sm leading-relaxed text-gray-800">{{ $message->textFor() }}</p>
                 </details>
                 @empty
                 <p class="px-5 py-4 text-sm text-gray-600">{{ __('applicant.no_messages_yet') }}</p>

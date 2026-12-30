@@ -64,7 +64,7 @@
             <div class="org-name">{{ $orgName }}</div>
             <div class="report-title">{{ $title }}</div>
             <div class="report-meta">
-                {{ __('messages.generated') }}: {{ now()->format('d M Y, H:i') }}
+                {{ __('messages.generated') }}: {{ et_date(now(), 'd M Y, H:i') }}
                 &nbsp;&nbsp;|&nbsp;&nbsp;
                 {{ __('messages.total_records') }}: {{ $applications->count() }}
             </div>
@@ -73,7 +73,7 @@
             @endif
         </div>
         <div class="header-right">
-            <div class="report-date">{{ now()->format('d M Y') }}</div>
+            <div class="report-date">{{ et_date(now(), 'd M Y') }}</div>
         </div>
     </div>
 </div>
@@ -137,7 +137,7 @@
                     @endif
                 </td>
                 <td>{{ $app->screener?->name ?? '--' }}</td>
-                <td class="muted">{{ $app->screened_at?->format('d M Y') ?? '--' }}</td>
+                <td class="muted">{{ $app->screened_at ? et_date($app->screened_at, 'd M Y') : '--' }}</td>
             </tr>
         @empty
             <tr>
@@ -151,7 +151,7 @@
 
 <div class="footer">
     <div class="footer-left">{{ $orgName }} &mdash; Confidential</div>
-    <div class="footer-right">{{ now()->format('d M Y') }}</div>
+    <div class="footer-right">{{ et_date(now(), 'd M Y') }}</div>
 </div>
 
 </body>

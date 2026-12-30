@@ -32,7 +32,7 @@ class DocumentVerificationReportExport extends ApplicantsReportExport
                 $document->vacancyDocument?->document_name ?? '',
                 $document->verification_status?->value ?? '',
                 $document->verification_remark ?? '',
-                $document->verified_at?->format('Y-m-d H:i:s') ?? '',
+                $document->verified_at ? et_date($document->verified_at, 'Y-m-d H:i:s') : '',
             ])
             ->collect();
     }

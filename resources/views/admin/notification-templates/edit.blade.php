@@ -9,7 +9,7 @@
         'vacancy_title'       => __('messages.ntpl_sample.vacancy_title'),
         'reference_number'    => 'APP-2026-000123',
         'contact_information' => \App\Models\Setting::get('org.email') ?: app(\App\Actions\Settings\ApplyMailSettings::class)->configuredSenderAddress(),
-        'date'                => now()->addDays(14)->format('Y-m-d'),
+        'date'                => et_date(now()->addDays(14), 'Y-m-d', $locale),
         'time'                => et_time('09:00', locale: $locale),
         'venue'               => __('messages.ntpl_sample.venue'),
         'instructions'        => __('messages.ntpl_sample.instructions'),

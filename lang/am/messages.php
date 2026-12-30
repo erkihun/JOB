@@ -282,6 +282,8 @@ return [
     'bulk_invite_single' => '{1} አመልካቹ ለሌላ የሥራ መደብ ስለተጠራ :count ማመልከቻ ታልፏል። አንድ ሰው የሚጠራው ለአንድ መደብ ብቻ ነው።|[2,*] አመልካቾቹ ለሌላ የሥራ መደብ ስለተጠሩ :count ማመልከቻዎች ታልፈዋል። አንድ ሰው የሚጠራው ለአንድ መደብ ብቻ ነው።',
     // Ethiopian 12-hour clock (et_time)
     'et_clock' => ['name' => 'ሰዓት', 'night' => 'ከሌሊቱ', 'morning' => 'ከጠዋቱ', 'day' => 'ከቀኑ', 'evening' => 'ከምሽቱ'],
+    'et_clock_choose' => 'ሰዓት ይምረጡ',
+    'et_clock_minute' => 'ደቂቃ',
     'exam_schedule' => 'የፈተና መርሐ ግብር',
     'exam_not_called' => 'ገና አልተጠራም',
     'exam_called_elsewhere' => 'ለሌላ መደብ ተጠርቷል',

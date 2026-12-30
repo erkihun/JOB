@@ -61,7 +61,7 @@ class PasswordResetOtpNotification extends Notification implements ShouldBeEncry
                 'greeting' => __('auth.otp_greeting', ['name' => $name]),
                 'line1' => __($prefix.'line1'),
                 'expires' => __('auth.otp_expires'),
-                'year' => date('Y'),
+                'year' => et_date(now(), 'Y'),
             ]);
     }
 }

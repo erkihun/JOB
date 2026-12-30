@@ -22,11 +22,12 @@ use Illuminate\Foundation\Queue\Queueable;
 use Illuminate\Queue\InteractsWithQueue;
 use Illuminate\Queue\SerializesModels;
 use Illuminate\Support\Facades\Storage;
+use Illuminate\Support\Traits\Localizable;
 use Maatwebsite\Excel\Facades\Excel;
 
 class GenerateReportExportJob implements ShouldQueue
 {
-    use InteractsWithQueue, Queueable, SerializesModels;
+    use InteractsWithQueue, Localizable, Queueable, SerializesModels;
 
     public int $tries = 2;
 
@@ -36,9 +37,16 @@ class GenerateReportExportJob implements ShouldQueue
         private readonly array $filters,
         private readonly string $requestedById,
         private readonly string $format = 'xlsx',
+        private readonly ?string $locale = null,
     ) {}
 
     public function handle(): void
+    {
+        // A queue worker has no user language: write the report in the requester's.
+        $this->withLocale($this->locale, fn () => $this->generate());
+    }
+
+    private function generate(): void
     {
         $export = match ($this->reportType) {
             'applicants' => new ApplicantsReportExport($this->filters),

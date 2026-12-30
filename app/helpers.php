@@ -7,10 +7,10 @@ use Carbon\Carbon;
 if (! function_exists('et_date')) {
     /**
      * Format a date respecting the current locale.
-     * - am → Ethiopian calendar (day month year, or month year, preserves H:i)
+     * - am → Ethiopian calendar (day month year, or month year; H:i becomes the Ethiopian clock)
      * - en → Gregorian with the given $gcFormat
      */
-    function et_date(Carbon|string|null $date, ?string $gcFormat = null): string
+    function et_date(Carbon|string|null $date, ?string $gcFormat = null, ?string $locale = null): string
     {
         if ($date === null || $date === '') {
             return '—';
@@ -19,7 +19,7 @@ if (! function_exists('et_date')) {
         $carbon = $date instanceof Carbon ? $date : Carbon::parse($date);
         $format = $gcFormat ?? (string) Setting::get('app.date_format', 'd M Y');
 
-        if (app()->getLocale() === 'am') {
+        if (($locale ?? app()->getLocale()) === 'am') {
             return EthiopianCalendar::formatGc($carbon, $format);
         }
 
@@ -60,6 +60,25 @@ if (! function_exists('et_time')) {
         }
 
         return $range.' '.__('messages.et_clock.name', [], $locale);
+    }
+}
+
+if (! function_exists('et_text')) {
+    /**
+     * Stored text for an Amharic reader: the machine-written dates (2026-10-06) and times
+     * (09:00:00) inside it are shown on the Ethiopian calendar and clock. Codes such as
+     * ANN-2026-10-01 and ISO timestamps are left alone, and so is all other wording.
+     */
+    function et_text(?string $text, ?string $locale = null): string
+    {
+        if (($locale ?? app()->getLocale()) !== 'am') {
+            return (string) $text;
+        }
+
+        $text = preg_replace_callback('/(?<![\w\/-])(\d{4})-(\d{2})-(\d{2})(?![\w\/-])/u', fn (array $m): string => checkdate((int) $m[2], (int) $m[3], (int) $m[1]) && (int) $m[1] >= 1900
+            ? et_date($m[0], 'd M Y', 'am') : $m[0], (string) $text) ?? (string) $text;
+
+        return preg_replace_callback('/(?<![\w:.-])(?:[01]\d|2[0-3]):[0-5]\d:[0-5]\d(?![\w:.])/u', fn (array $m): string => et_time($m[0], locale: 'am'), $text) ?? $text;
     }
 }
 

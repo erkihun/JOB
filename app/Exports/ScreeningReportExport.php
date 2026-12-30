@@ -121,7 +121,7 @@ class ScreeningReportExport implements FromCollection, WithColumnWidths, WithDef
                 $app->applicant?->field_of_study ?? '',
                 $app->status?->getLabel() ?? '',
                 $app->screener?->name ?? '',
-                $app->screened_at?->format('Y-m-d') ?? '',
+                $app->screened_at ? et_date($app->screened_at, 'Y-m-d') : '',
             ];
         }
 

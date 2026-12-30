@@ -61,10 +61,10 @@ class ApplicantsReportExport implements FromCollection, WithHeadings
                 $application->applicant?->national_id ?? '',
                 $application->vacancy?->code ?? '',
                 $application->field_of_study ?? '',
-                $application->graduation_date?->format('Y-m-d') ?? '',
+                $application->graduation_date ? et_date($application->graduation_date, 'Y-m-d') : '',
                 $application->cgpa ?? '',
                 $application->status?->value ?? '',
-                $application->submitted_at?->format('Y-m-d H:i:s') ?? '',
+                $application->submitted_at ? et_date($application->submitted_at, 'Y-m-d H:i:s') : '',
                 ...$this->additionalColumns($application),
             ];
         }

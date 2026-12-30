@@ -32,7 +32,7 @@ class TemplatedApplicantNotification extends Notification implements ShouldQueue
     {
         return (new MailMessage)
             ->subject($this->notificationRecord->subject ?? $this->notificationRecord->type->label())
-            ->line($this->notificationRecord->message);
+            ->line($this->notificationRecord->outgoingText());
     }
 
     /** @return array<string, mixed> */
@@ -43,7 +43,7 @@ class TemplatedApplicantNotification extends Notification implements ShouldQueue
             'application_id' => $this->notificationRecord->application_id,
             'type' => $this->notificationRecord->type->value,
             'subject' => $this->notificationRecord->subject,
-            'message' => $this->notificationRecord->message,
+            'message' => $this->notificationRecord->outgoingText(),
         ];
     }
 }

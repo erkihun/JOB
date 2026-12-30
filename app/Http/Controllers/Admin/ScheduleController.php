@@ -9,6 +9,7 @@ use App\Enums\ExamInterviewType;
 use App\Http\Controllers\Controller;
 use App\Models\ExamInterviewSchedule;
 use App\Models\Vacancy;
+use App\Services\EthiopianCalendar;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Arr;
@@ -35,14 +36,23 @@ class ScheduleController extends Controller
 
         $view = $request->get('view') === 'list' ? 'list' : 'calendar';
 
-        // Calendar: one month, weeks starting on Monday.
+        // Calendar: one month, weeks starting on Monday. "month" is a Gregorian month (Y-m) or
+        // a day in the month (Y-m-d); in Amharic the page shows the Ethiopian month around it.
+        $requested = (string) $request->get('month');
         try {
-            $month = Carbon::createFromFormat('!Y-m', (string) $request->get('month', now()->format('Y-m')))->startOfMonth();
+            $anchor = match (true) {
+                preg_match('/^\d{4}-\d{2}-\d{2}$/', $requested) === 1 => Carbon::createFromFormat('!Y-m-d', $requested),
+                preg_match('/^\d{4}-\d{2}$/', $requested) === 1 => Carbon::createFromFormat('!Y-m-d', $requested.'-15'),
+                default => today(),
+            };
         } catch (\Throwable) {
-            $month = now()->startOfMonth();
+            $anchor = today();
         }
+        [$month, $monthEnd] = app()->getLocale() === 'am'
+            ? EthiopianCalendar::monthBounds($anchor)
+            : [$anchor->copy()->startOfMonth(), $anchor->copy()->endOfMonth()->startOfDay()];
         $gridStart = $month->copy()->startOfWeek(Carbon::MONDAY);
-        $gridEnd = $month->copy()->endOfMonth()->endOfWeek(Carbon::SUNDAY);
+        $gridEnd = $monthEnd->copy()->endOfWeek(Carbon::SUNDAY);
         $calendarSchedules = $filtered()
             ->whereBetween('date', [$gridStart->toDateString(), $gridEnd->toDateString()])
             ->orderBy('date')->orderBy('start_time')
@@ -54,7 +64,7 @@ class ScheduleController extends Controller
         $types = ExamInterviewType::cases();
 
         return view('admin.schedules.index', compact(
-            'schedules', 'vacancies', 'types', 'view', 'month', 'gridStart', 'gridEnd', 'calendarSchedules',
+            'schedules', 'vacancies', 'types', 'view', 'month', 'monthEnd', 'gridStart', 'gridEnd', 'calendarSchedules',
         ));
     }
 

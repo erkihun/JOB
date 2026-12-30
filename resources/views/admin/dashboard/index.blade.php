@@ -426,8 +426,8 @@
                 @foreach($upcomingSchedules as $schedule)
                 <div class="flex items-start gap-4 px-5 py-3">
                     <div class="min-w-12 shrink-0 rounded-lg bg-brand-muted px-2.5 py-1.5 text-center">
-                        <p class="text-xs font-bold text-brand">{{ $schedule->date?->format('d') }}</p>
-                        <p class="text-xs text-brand/70">{{ $schedule->date?->format('M') }}</p>
+                        <p class="text-xs font-bold text-brand">{{ et_date($schedule->date, 'd') }}</p>
+                        <p class="text-xs text-brand/70">{{ et_date($schedule->date, 'M') }}</p>
                     </div>
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-medium text-gray-800">{{ $schedule->title }}</p>
@@ -497,7 +497,7 @@
                         <span class="rounded-full px-2 py-0.5 text-xs font-medium {{ $sClass }}">
                             {{ $app->status->getLabel() }}
                         </span>
-                        <p class="mt-0.5 text-xs text-gray-600">{{ $app->created_at->diffForHumans() }}</p>
+                        <p class="mt-0.5 text-xs text-gray-600">{{ et_diff_for_humans($app->created_at) }}</p>
                     </div>
                 </div>
                 @endforeach
@@ -530,7 +530,7 @@
                         <span class="capitalize text-gray-600">{{ $log->module }}</span>
                     </p>
                 </div>
-                <span class="shrink-0 text-xs text-gray-600">{{ $log->created_at->diffForHumans() }}</span>
+                <span class="shrink-0 text-xs text-gray-600">{{ et_diff_for_humans($log->created_at) }}</span>
             </div>
             @endforeach
         </div>

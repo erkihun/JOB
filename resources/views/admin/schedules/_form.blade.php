@@ -59,7 +59,8 @@
             const [sh, sm] = this.start.split(':').map(Number), [eh, em] = this.end.split(':').map(Number);
             const mins = (eh * 60 + em) - (sh * 60 + sm);
             if (mins <= 0) return '';
-            return (mins >= 60 ? Math.floor(mins / 60) + 'h ' : '') + (mins % 60 ? (mins % 60) + 'm' : '').trim();
+            const [h, m] = @js(app()->getLocale() === 'am' ? [' ሰዓት ', ' ደቂቃ'] : ['h ', 'm']);
+            return ((mins >= 60 ? Math.floor(mins / 60) + h : '') + (mins % 60 ? (mins % 60) + m : '')).trim();
         },
         // Same wording as et_time(): what applicants will read for the chosen time.
         clock: @js(__('messages.et_clock')),
@@ -178,8 +179,9 @@
 
         {{-- 2 · When & where --}}
         <x-admin.form-section number="2" :title="__('messages.schedule_section_when')" :description="__('messages.schedule_section_when_hint')">
-            <div class="grid gap-5 sm:grid-cols-3">
-                <div>
+            {{-- The Ethiopian time picker is wider, so in Amharic the date gets its own row. --}}
+            <div class="grid gap-5 {{ app()->getLocale() === 'am' ? 'sm:grid-cols-2' : 'sm:grid-cols-3' }}">
+                <div class="{{ app()->getLocale() === 'am' ? 'sm:col-span-2' : '' }}">
                     @if(app()->getLocale() === 'am')
                         <x-ethiopian-datepicker name="date" :label="__('dashboard.table.date')"
                             :value="old('date', $schedule->date?->format('Y-m-d') ?? '')"
@@ -194,17 +196,25 @@
                 </div>
                 <div>
                     <label for="start_time" class="form-label">{{ __('messages.start_time') }} <span class="form-required">*</span></label>
+                    @if(app()->getLocale() === 'am')
+                    <x-ethiopian-timepicker name="start_time" x-model="start" :value="old('start_time', $schedule->start_time)" :invalid="$errors->has('start_time')"/>
+                    @else
                     <input type="time" id="start_time" name="start_time" x-model="start"
                            class="form-input @error('start_time') form-input-error @enderror">
                     <p class="form-hint" x-show="start" x-cloak aria-live="polite"><strong x-text="ethiopian(start)"></strong></p>
+                    @endif
                     @error('start_time')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
                     <label for="end_time" class="form-label">{{ __('messages.end_time') }}</label>
+                    @if(app()->getLocale() === 'am')
+                    <x-ethiopian-timepicker name="end_time" x-model="end" :value="old('end_time', $schedule->end_time)" :invalid="$errors->has('end_time')"/>
+                    @else
                     <input type="time" id="end_time" name="end_time" x-model="end"
                            :class="endBeforeStart ? 'form-input-error' : ''"
                            class="form-input @error('end_time') form-input-error @enderror">
                     <p class="form-hint" x-show="end" x-cloak aria-live="polite"><strong x-text="ethiopian(end)"></strong></p>
+                    @endif
                     <p class="form-hint" x-show="duration && !endBeforeStart" x-cloak>{{ __('messages.duration') }}: <strong x-text="duration"></strong></p>
                     <p class="form-error" x-show="endBeforeStart" x-cloak>{{ __('messages.end_after_start') }}</p>
                     @error('end_time')<p class="form-error">{{ $message }}</p>@enderror

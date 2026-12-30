@@ -43,6 +43,10 @@
                 @endforeach
             </select>
         </div>
+        @if(app()->getLocale() === 'am')
+        <x-ethiopian-datepicker name="date_from" :label="__('messages.date_from')" :value="request('date_from')"/>
+        <x-ethiopian-datepicker name="date_until" :label="__('messages.date_until')" :value="request('date_until')"/>
+        @else
         <div>
             <label for="date_from" class="form-label">{{ __('messages.date_from') }}</label>
             <input type="date" id="date_from" name="date_from" value="{{ request('date_from') }}" class="form-input">
@@ -51,6 +55,7 @@
             <label for="date_until" class="form-label">{{ __('messages.date_until') }}</label>
             <input type="date" id="date_until" name="date_until" value="{{ request('date_until') }}" class="form-input">
         </div>
+        @endif
     </x-admin.filters>
 
     <x-admin.table-card :meta="trans_choice('messages.records_count', $logs->total(), ['count' => number_format($logs->total())])">
@@ -70,7 +75,7 @@
             <tbody class="divide-y divide-gray-100 border-t border-gray-100" x-data="{ open: false }">
                 <tr class="table-row">
                     <td class="table-td whitespace-nowrap">
-                        <p class="text-gray-900">{{ et_date($log->created_at) }} <span class="text-gray-600">{{ $log->created_at->format('H:i') }}</span></p>
+                        <p class="text-gray-900">{{ et_date($log->created_at) }} <span class="text-gray-600">{{ app()->getLocale() === 'am' ? et_time($log->created_at->format('H:i')) : $log->created_at->format('H:i') }}</span></p>
                         <p class="text-xs text-gray-500">{{ et_diff_for_humans($log->created_at) }}</p>
                     </td>
                     <td class="table-td font-semibold text-gray-900">{{ $log->user?->name ?? __('dashboard.system') }}</td>
@@ -95,7 +100,7 @@
                             @if(! empty($log->{$field}))
                             <div>
                                 <p class="mb-1 text-xs font-semibold uppercase tracking-wide text-gray-600">{{ $heading }}</p>
-                                <pre class="max-h-60 overflow-auto rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-800">{{ json_encode($log->{$field}, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) }}</pre>
+                                <pre class="max-h-60 overflow-auto rounded-lg border border-gray-200 bg-white p-3 text-xs text-gray-800">{{ et_text(json_encode($log->{$field}, JSON_PRETTY_PRINT | JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES)) }}</pre>
                             </div>
                             @endif
                             @endforeach

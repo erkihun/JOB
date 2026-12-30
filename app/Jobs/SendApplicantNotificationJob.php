@@ -59,7 +59,7 @@ class SendApplicantNotificationJob implements ShouldQueue
                 }
             }
             if ($sms) {
-                app(SendMessagingNotification::class)->handle('sms', $this->notification->message, $phone);
+                app(SendMessagingNotification::class)->handle('sms', $this->notification->outgoingText(), $phone);
             }
 
             $this->notification->update([

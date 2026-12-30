@@ -45,6 +45,18 @@ class ApplicantNotification extends Model
         return $this->belongsTo(Application::class);
     }
 
+    /** The message for a reader, by default in the current language. See et_text(). */
+    public function textFor(?string $locale = null): string
+    {
+        return et_text($this->message, $locale);
+    }
+
+    /** The message as it goes out: also covers those stored before dates were localised. */
+    public function outgoingText(): string
+    {
+        return $this->textFor($this->applicant?->preferred_locale ?? $this->applicant?->user?->preferred_locale);
+    }
+
     public function markAsRead(): void
     {
         if ($this->read_at === null) {

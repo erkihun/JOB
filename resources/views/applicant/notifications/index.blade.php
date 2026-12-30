@@ -45,7 +45,7 @@
                         <time class="whitespace-nowrap text-xs text-gray-600" datetime="{{ $notification->created_at->toIso8601String() }}">{{ et_diff_for_humans($notification->created_at) }}</time>
                     </div>
                 </div>
-                <p class="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-gray-800">{{ $notification->message }}</p>
+                <p class="mt-2 whitespace-pre-line text-[15px] leading-relaxed text-gray-800">{{ $notification->textFor() }}</p>
                 @if($app)
                 <a href="{{ route('applicant.applications.show', $app) }}" class="mt-3 inline-flex items-center gap-1 text-sm font-bold text-brand hover:underline">
                     {{ __('applicant.open_application', ['vacancy' => $app->vacancy ? ($app->vacancy->getTranslation('title', $locale, false) ?: $app->vacancy->getTranslation('title', 'en', false)) : $app->reference_number]) }} →

@@ -19,8 +19,8 @@ class VacancyWiseApplicantReportExport extends ApplicantsReportExport
 
         return [
             $announcement?->code ?? '',
-            $announcement?->opening_date?->format('Y-m-d') ?? '',
-            $announcement?->closing_date?->format('Y-m-d') ?? '',
+            $announcement?->opening_date ? et_date($announcement->opening_date, 'Y-m-d') : '',
+            $announcement?->closing_date ? et_date($announcement->closing_date, 'Y-m-d') : '',
         ];
     }
 }

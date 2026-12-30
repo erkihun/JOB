@@ -282,6 +282,8 @@ return [
     'bulk_invite_single' => '{1} :count application was left out because its applicant was called for another position. One person is called for one position only.|[2,*] :count applications were left out because their applicants were called for another position. One person is called for one position only.',
     // Ethiopian 12-hour clock (et_time)
     'et_clock' => ['name' => 'Ethiopian time', 'night' => 'night', 'morning' => 'morning', 'day' => 'afternoon', 'evening' => 'evening'],
+    'et_clock_choose' => 'Choose time',
+    'et_clock_minute' => 'min',
     'exam_schedule' => 'Exam schedule',
     'exam_not_called' => 'Not called yet',
     'exam_called_elsewhere' => 'Called for another position',

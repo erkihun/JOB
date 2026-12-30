@@ -338,7 +338,7 @@
         </div>
 
         <div class="mt-12 flex flex-col items-center justify-between gap-4 border-t border-white/10 pt-6 text-[13px] text-white/50 sm:flex-row">
-            <span>&copy; {{ date('Y') }} {{ $orgName }}. {{ \App\Models\Setting::get('org.footer_text', __('public.footer_rights')) }}</span>
+            <span>&copy; {{ et_date(now(), 'Y') }} {{ $orgName }}. {{ \App\Models\Setting::get('org.footer_text', __('public.footer_rights')) }}</span>
             @if($showLangSwitcher)
             <div class="flex items-center rounded-lg bg-white/5 p-0.5 font-semibold ring-1 ring-white/10" role="group" aria-label="{{ __('public.language') }}">
                 @foreach($languages as $code => $label)

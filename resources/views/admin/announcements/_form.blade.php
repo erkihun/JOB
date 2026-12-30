@@ -131,7 +131,7 @@
                             <x-ethiopian-datepicker name="_pub_date" :label="__('messages.ann_publish_on')" :value="$pubDate"/>
                             <div>
                                 <label for="_pub_time" class="form-label">{{ __('dashboard.table.time') }}</label>
-                                <input type="time" id="_pub_time" name="_pub_time" value="{{ $pubTime }}" class="form-input">
+                                <x-ethiopian-timepicker name="_pub_time" :value="$pubTime"/>
                             </div>
                         </div>
                     @else

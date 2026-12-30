@@ -42,6 +42,11 @@ class SendApplicantNotificationAction
             ?? app()->getLocale()
             ?? (string) config('app.locale', 'en');
 
+        foreach (['date', 'old_date', 'new_date'] as $key) {
+            if (preg_match('/^\d{4}-\d{2}-\d{2}$/', (string) ($placeholders[$key] ?? ''))) {
+                $placeholders[$key] = et_date($placeholders[$key], 'Y-m-d', $locale);
+            }
+        }
         if (filled($placeholders['time'] ?? null)) {
             $placeholders['time'] = et_time((string) $placeholders['time'], locale: $locale);
         }

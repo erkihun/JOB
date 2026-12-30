@@ -44,7 +44,7 @@ class ExportReportAction
             $format,
         );
 
-        GenerateReportExportJob::dispatch($reportType, $fileName, $filters, $requestedBy->id, $format);
+        GenerateReportExportJob::dispatch($reportType, $fileName, $filters, $requestedBy->id, $format, app()->getLocale());
 
         return $fileName;
     }

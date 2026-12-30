@@ -178,11 +178,19 @@
                     @csrf
                     <p class="text-sm font-semibold text-gray-900">{{ __('recruitment.application.reopen') }}</p>
                     <p class="text-xs text-gray-600">{{ __('recruitment.application.reopen_hint') }}</p>
+                    @php
+                        $reopenMin = today()->addDay()->toDateString();
+                        $reopenMax = today()->addDays(\App\Actions\Applications\ChangeApplicationLockAction::MAX_REOPEN_DAYS)->toDateString();
+                    @endphp
+                    @if(app()->getLocale() === 'am')
+                    <x-ethiopian-datepicker name="reopened_until" :label="__('recruitment.application.reopen_until')" :min="$reopenMin" :max="$reopenMax" required/>
+                    @else
                     <label for="reopened_until" class="form-label">{{ __('recruitment.application.reopen_until') }}</label>
                     <input type="date" id="reopened_until" name="reopened_until" required
-                           min="{{ today()->addDay()->toDateString() }}" max="{{ today()->addDays(\App\Actions\Applications\ChangeApplicationLockAction::MAX_REOPEN_DAYS)->toDateString() }}"
+                           min="{{ $reopenMin }}" max="{{ $reopenMax }}"
                            value="{{ old('reopened_until') }}" class="form-input">
                     @error('reopened_until')<p class="form-error">{{ $message }}</p>@enderror
+                    @endif
                     <label for="reopen_reason" class="form-label">{{ __('recruitment.reason') }}</label>
                     <textarea id="reopen_reason" name="reopen_reason" rows="2" required minlength="10" maxlength="1000"
                               placeholder="{{ __('recruitment.reason_placeholder') }}" class="form-textarea">{{ old('reopen_reason') }}</textarea>

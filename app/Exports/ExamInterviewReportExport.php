@@ -45,7 +45,7 @@ class ExamInterviewReportExport extends ApplicantsReportExport
             $rows[] = [
                 $record->schedule?->title ?? '',
                 $record->schedule?->type?->value ?? '',
-                $record->schedule?->date?->format('Y-m-d') ?? '',
+                $record->schedule?->date ? et_date($record->schedule->date, 'Y-m-d') : '',
                 $record->schedule?->venue ?? '',
                 $record->application?->applicant?->full_name ?? '',
                 $record->application?->reference_number ?? '',

@@ -24,9 +24,11 @@
             'url' => $group->count() > 1 ? route('admin.schedules.bulk-invite', ['session' => $group->first()->id]) : $scheduleUrl($group->first()),
         ])->values();
     $keep = request()->only(['vacancy_id', 'type']);
-    $monthUrl = fn ($m) => route('admin.schedules.index', $keep + ['view' => 'calendar', 'month' => $m->format('Y-m')]);
+    $monthUrl = fn ($m) => route('admin.schedules.index', $keep + ['view' => 'calendar', 'month' => $m->format($locale === 'am' ? 'Y-m-d' : 'Y-m')]);
     $weekdays = collect(range(0, 6))->map(fn ($i) => $gridStart->copy()->addDays($i)->locale($locale)->translatedFormat('D'));
-    $monthTotal = $calendarSchedules->filter(fn ($items, $date) => \Illuminate\Support\Str::startsWith($date, $month->format('Y-m')))->flatten()->count();
+    $isInMonth = fn (string $date) => $date >= $month->toDateString() && $date <= $monthEnd->toDateString();
+    $dayNumber = fn ($day) => ltrim(et_date($day, 'd'), '0');
+    $monthTotal = $calendarSchedules->filter(fn ($items, $date) => $isInMonth($date))->flatten()->count();
 @endphp
 <div class="space-y-5">
 
@@ -45,7 +47,7 @@
     {{-- Filters + view switch --}}
     <form method="GET" class="filter-bar">
         <input type="hidden" name="view" value="{{ $view }}">
-        @if($view === 'calendar')<input type="hidden" name="month" value="{{ $month->format('Y-m') }}">@endif
+        @if($view === 'calendar')<input type="hidden" name="month" value="{{ $month->toDateString() }}">@endif
         <div class="filter-field-lg">
             <label for="f-vacancy" class="form-label">{{ __('menus.vacancies') }}</label>
             <select id="f-vacancy" name="vacancy_id" class="form-select">
@@ -84,14 +86,14 @@
     <section class="card overflow-hidden" aria-labelledby="calendar-title">
         <div class="card-header">
             <div class="flex items-center gap-2">
-                <a href="{{ $monthUrl($month->copy()->subMonth()) }}" class="btn btn-secondary btn-sm btn-icon" aria-label="{{ __('public.previous') }}">
+                <a href="{{ $monthUrl($month->copy()->subDay()) }}" class="btn btn-secondary btn-sm btn-icon" aria-label="{{ __('public.previous') }}">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M15 19l-7-7 7-7"/></svg>
                 </a>
-                <h2 id="calendar-title" class="card-title min-w-44 text-center">{{ $month->copy()->locale($locale)->translatedFormat('F Y') }}</h2>
-                <a href="{{ $monthUrl($month->copy()->addMonth()) }}" class="btn btn-secondary btn-sm btn-icon" aria-label="{{ __('public.next') }}">
+                <h2 id="calendar-title" class="card-title min-w-44 text-center">{{ et_date($month, 'F Y') }}</h2>
+                <a href="{{ $monthUrl($monthEnd->copy()->addDay()) }}" class="btn btn-secondary btn-sm btn-icon" aria-label="{{ __('public.next') }}">
                     <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M9 5l7 7-7 7"/></svg>
                 </a>
-                @unless($month->isSameMonth(now()))
+                @unless($isInMonth(today()->toDateString()))
                 <a href="{{ $monthUrl(now()) }}" class="btn btn-ghost btn-sm">{{ __('messages.today') }}</a>
                 @endunless
             </div>
@@ -114,17 +116,14 @@
                 @for($day = $gridStart->copy(); $day->lte($gridEnd); $day->addDay())
                 @php
                     $items = $calendarEntries($calendarSchedules->get($day->toDateString(), collect()));
-                    $inMonth = $day->isSameMonth($month);
+                    $inMonth = $isInMonth($day->toDateString());
                     $isToday = $day->isToday();
                 @endphp
                 <div class="min-h-28 border-b border-r border-gray-100 p-1.5 {{ $inMonth ? 'bg-white' : 'bg-gray-50' }} {{ $day->dayOfWeekIso === 7 ? 'border-r-0' : '' }}">
                     <div class="mb-1 flex items-center justify-between px-1">
                         <span class="flex h-6 min-w-6 items-center justify-center rounded-full px-1 text-[13px] font-semibold
                                      {{ $isToday ? 'bg-brand text-white' : ($inMonth ? 'text-gray-900' : 'text-gray-500') }}"
-                              @if($isToday) aria-current="date" @endif>{{ $day->day }}</span>
-                        @if($locale === 'am' && $inMonth)
-                        <span class="text-[11px] text-gray-500">{{ et_date($day, 'd M') }}</span>
-                        @endif
+                              @if($isToday) aria-current="date" @endif>{{ $dayNumber($day) }}</span>
                     </div>
                     <ul class="space-y-1">
                         @foreach($items->take(3) as $entry)
@@ -149,12 +148,12 @@
 
         {{-- Agenda (phones) --}}
         <div class="divide-y divide-gray-100 md:hidden">
-            @forelse($calendarSchedules->filter(fn ($i, $date) => \Illuminate\Support\Str::startsWith($date, $month->format('Y-m'))) as $date => $items)
+            @forelse($calendarSchedules->filter(fn ($i, $date) => $isInMonth($date)) as $date => $items)
             @php $d = \Illuminate\Support\Carbon::parse($date); @endphp
             <div class="flex gap-3 px-4 py-3">
                 <div class="w-12 shrink-0 text-center {{ $d->isToday() ? 'text-brand' : 'text-gray-900' }}">
                     <p class="text-xs font-semibold uppercase">{{ $d->copy()->locale($locale)->translatedFormat('D') }}</p>
-                    <p class="text-xl font-bold">{{ $d->day }}</p>
+                    <p class="text-xl font-bold">{{ $dayNumber($d) }}</p>
                 </div>
                 <ul class="min-w-0 flex-1 space-y-1.5">
                     @foreach($calendarEntries($items) as $entry)

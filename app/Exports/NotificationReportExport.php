@@ -34,7 +34,7 @@ class NotificationReportExport extends ApplicantsReportExport
                 $notification->channel,
                 $notification->subject ?? '',
                 $notification->status,
-                $notification->sent_at?->format('Y-m-d H:i:s') ?? '',
+                $notification->sent_at ? et_date($notification->sent_at, 'Y-m-d H:i:s') : '',
             ])
             ->collect();
     }

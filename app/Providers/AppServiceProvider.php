@@ -24,8 +24,10 @@ use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\MailManager;
 use Illuminate\Support\Facades\Gate;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Queue;
 use Illuminate\Support\Facades\RateLimiter;
+use Illuminate\Support\Facades\Validator;
 use Illuminate\Support\ServiceProvider;
 use Throwable;
 
@@ -45,11 +47,25 @@ class AppServiceProvider extends ServiceProvider
         // traces, even if APP_DEBUG=true slips into its .env.
         if ($this->app->isProduction() && config('app.debug')) {
             config(['app.debug' => false]);
-            \Illuminate\Support\Facades\Log::warning('APP_DEBUG=true ignored because APP_ENV=production. Set APP_DEBUG=false in .env.');
+            Log::warning('APP_DEBUG=true ignored because APP_ENV=production. Set APP_DEBUG=false in .env.');
         }
 
         $this->applySystemSettings();
         $this->configureRateLimiting();
+
+        // Limits quoted in validation messages follow the page's calendar too.
+        foreach (['after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals'] as $rule) {
+            Validator::replacer($rule, function (string $message, string $attribute, string $rule, array $parameters, $validator): string {
+                $limit = (string) $parameters[0];
+
+                return str_replace(':date', match (true) {
+                    ! strtotime($limit) => $validator->getDisplayableAttribute($limit),
+                    app()->getLocale() === 'am' => et_date($limit),
+                    default => $validator->getDisplayableValue($attribute, $limit),
+                }, $message);
+            });
+        }
+
         Queue::before(function (): void {
             if ($this->app->resolved('mail.manager')) {
                 app(ApplyMailSettings::class)->handle(app('mail.manager'));

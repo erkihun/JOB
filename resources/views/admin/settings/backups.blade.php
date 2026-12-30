@@ -99,7 +99,11 @@
                         </div>
                         <div>
                             <label for="{{ $type }}-time" class="form-label">{{ __('backups.time') }}</label>
+                            @if(app()->getLocale() === 'am')
+                            <x-ethiopian-timepicker name="time" :id="$type.'-time'" :value="$old('time', $p['time'])"/>
+                            @else
                             <input type="time" id="{{ $type }}-time" name="time" value="{{ $old('time', $p['time']) }}" class="form-input">
+                            @endif
                             <p class="form-hint">{{ __('backups.time_hint', ['tz' => config('app.timezone')]) }}</p>
                         </div>
                         <div>

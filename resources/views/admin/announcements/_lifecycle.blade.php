@@ -134,13 +134,18 @@
             <h2 id="extend-title" class="text-lg font-bold text-gray-900">{{ __('recruitment.extension.title') }}</h2>
             <p class="text-sm text-gray-600">{{ __('recruitment.extension.intro') }}</p>
             <p class="rounded-lg bg-gray-50 px-3 py-2 text-sm">{{ __('recruitment.extension.current_deadline') }}: <strong>{{ $closingLabel }}</strong></p>
+            @php $minClosing = max($announcement->closing_date->copy()->addDay()->toDateString(), today()->toDateString()); @endphp
+            @if(app()->getLocale() === 'am')
+            <x-ethiopian-datepicker name="new_closing_date" :label="__('recruitment.extension.new_deadline')" :min="$minClosing" required/>
+            @else
             <div>
                 <label for="new_closing_date" class="form-label">{{ __('recruitment.extension.new_deadline') }} <span class="form-required">*</span></label>
                 <input type="date" id="new_closing_date" name="new_closing_date" required
-                       min="{{ max($announcement->closing_date->copy()->addDay()->toDateString(), today()->toDateString()) }}"
+                       min="{{ $minClosing }}"
                        value="{{ old('new_closing_date') }}" class="form-input @error('new_closing_date') form-input-error @enderror">
                 @error('new_closing_date')<p class="form-error">{{ $message }}</p>@enderror
             </div>
+            @endif
             <div>
                 <label for="extend_reason" class="form-label">{{ __('recruitment.reason') }} <span class="form-required">*</span></label>
                 <textarea id="extend_reason" name="reason" rows="3" required minlength="10" maxlength="2000"
