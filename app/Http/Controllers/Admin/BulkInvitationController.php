@@ -8,6 +8,7 @@ use App\Actions\Exams\BulkInviteApplicantsAction;
 use App\Enums\ExamInterviewType;
 use App\Http\Controllers\Controller;
 use App\Models\ExamInterviewSchedule;
+use App\Services\Notifications\ApplicantEmailProgress;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -56,7 +57,7 @@ class BulkInvitationController extends Controller
         ]);
     }
 
-    public function store(Request $request, BulkInviteApplicantsAction $action): RedirectResponse
+    public function store(Request $request, BulkInviteApplicantsAction $action, ApplicantEmailProgress $progress): RedirectResponse
     {
         $data = $request->validate([
             'schedule_ids' => ['required', 'array', 'min:1'],
@@ -80,6 +81,7 @@ class BulkInvitationController extends Controller
 
         // Hundreds of invitations may be prepared here (sending itself is queued).
         set_time_limit(0);
+        $progress->start();
         $result = $action->handle($schedules);
         $skipped = count($result['skipped']);
 
@@ -88,6 +90,7 @@ class BulkInvitationController extends Controller
             ->with($result['invited'] > 0 ? 'success' : 'warning', $result['invited'] > 0
                 ? trans_choice('messages.bulk_invite_done', $result['invited'], ['count' => $result['invited']])
                 : __('messages.bulk_invite_none'))
+            ->with('emails_started', $result['invited'] > 0)
             ->with('bulk_single', $result['single'])
             ->with('bulk_skipped', array_slice($result['skipped'], 0, self::MAX_LISTED_SKIPS))
             ->with('bulk_skipped_total', $skipped);

@@ -8,6 +8,7 @@ use App\Http\Controllers\Admin\AdminDocumentDownloadController;
 use App\Http\Controllers\Admin\AdminDocumentPreviewController;
 use App\Http\Controllers\Admin\AdminPasswordResetController;
 use App\Http\Controllers\Admin\AdminProfileController;
+use App\Http\Controllers\Admin\ApplicantEmailProgressController;
 use App\Http\Controllers\Admin\ApplicationController as AdminApplicationController;
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BackupController;
@@ -257,6 +258,9 @@ Route::prefix('admin')->name('admin.')->group(function () {
         // Email the call again to everyone already called to the chosen sessions.
         Route::post('/schedules/email-called', EmailCalledApplicantsController::class)
             ->name('schedules.email-called')
+            ->middleware('permission:exams.assign-applicants|interviews.assign-applicants');
+        Route::get('/schedules/email-progress', ApplicantEmailProgressController::class)
+            ->name('schedules.email-progress')
             ->middleware('permission:exams.assign-applicants|interviews.assign-applicants');
 
         Route::resource('schedules', ScheduleController::class)

@@ -24,6 +24,8 @@
         @endif
     </x-admin.page-header>
 
+    @include('admin.schedules._email-progress')
+
     @if(session('bulk_single') > 0)
     <p class="text-sm text-gray-700">{{ trans_choice('messages.bulk_invite_single', session('bulk_single'), ['count' => session('bulk_single')]) }}</p>
     @endif

@@ -45,6 +45,10 @@
         @endcan
     </x-admin.page-header>
 
+    @canany(['exams.assign-applicants', 'interviews.assign-applicants'])
+    @include('admin.schedules._email-progress')
+    @endcanany
+
     {{-- Filters + view switch --}}
     <form method="GET" class="filter-bar">
         <input type="hidden" name="view" value="{{ $view }}">

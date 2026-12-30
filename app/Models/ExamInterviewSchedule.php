@@ -116,10 +116,16 @@ class ExamInterviewSchedule extends Model
         return $this->hasMany(ExamInterviewApplicant::class, 'schedule_id');
     }
 
-    /** People called to this session who are still to come: no result yet and not withdrawn. */
+    /**
+     * People called to this session who are still to come: no result yet, not withdrawn,
+     * and the first screening still passed (a decision may be reversed after the call).
+     */
     public function expectedApplicants(): HasMany
     {
         return $this->assignedApplicants()->where('status', 'invited')
-            ->whereHas('application', fn (Builder $q) => $q->where('status', '!=', ApplicationStatus::Withdrawn->value));
+            ->whereHas('application', fn (Builder $q) => $q->whereNotIn('status', [
+                ApplicationStatus::Submitted, ApplicationStatus::UnderReview, ApplicationStatus::CorrectionRequired,
+                ApplicationStatus::FailedScreening, ApplicationStatus::Withdrawn,
+            ]));
     }
 }

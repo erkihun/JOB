@@ -151,7 +151,8 @@ minute, which is enough for a small site; a permanent worker delivers faster and
 
 **Hosting without cron or a worker** (for example Plesk without the *Scheduled Tasks* permission): waiting emails are
 also delivered after page visits, for up to 50 seconds per visit (`QUEUE_ON_VISIT_SECONDS`; `QUEUE_ON_VISIT=false`
-turns it off). They wait while nobody visits the site. Backups are never run this way: they need cron or a worker.
+turns it off). They wait while nobody visits the site; after
+a mass call the schedules page keeps sending, and shows the progress, for as long as it is open. Backups are never run this way: they need cron or a worker.
 
 After every deployment run `php artisan queue:restart` last (after `optimize:clear`). A worker that keeps running
 holds the old code and fails every new job.

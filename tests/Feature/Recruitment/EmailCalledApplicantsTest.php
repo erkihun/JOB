@@ -58,6 +58,16 @@ test('people with a result, or who withdrew, are not emailed', function (): void
     expect(ApplicantNotification::sole()->application_id)->toBe($this->called[2]->id);
 });
 
+test('someone whose screening decision was reversed after the call is not emailed', function (): void {
+    $this->called[0]->update(['status' => ApplicationStatus::UnderReview]);
+    $this->called[1]->update(['status' => ApplicationStatus::FailedScreening]);
+    $this->actingAs($this->admin)->get(route('admin.schedules.index'))->assertOk()->assertSee('1 የተጠራ አመልካች');
+
+    ($this->send)();
+
+    expect(ApplicantNotification::sole()->application_id)->toBe($this->called[2]->id);
+});
+
 test('a second click does not send the emails twice', function (): void {
     ($this->send)();
     ($this->send)()->assertSessionHas('warning', fn ($m) => str_contains($m, 'Joint exam'));
