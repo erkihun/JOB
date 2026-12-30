@@ -16,6 +16,7 @@ class ApplicantNotificationController extends Controller
 
         $notifications = $applicant
             ? ApplicantNotification::with('application.vacancy')->where('applicant_id', $applicant->id)
+                ->withoutOutdatedCalls()
                 ->orderByDesc('created_at')
                 ->paginate(20)
             : collect();

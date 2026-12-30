@@ -17,7 +17,7 @@
     $orgLogo     = \App\Models\Setting::get('org.logo', '');
     $orgName     = \App\Models\Setting::get('org.name', config('app.name'));
     $applicant   = auth()->user()?->applicant;
-    $unreadCount = $applicant?->notifications()->whereNull('read_at')->count() ?? 0;
+    $unreadCount = $applicant?->notifications()->withoutOutdatedCalls()->whereNull('read_at')->count() ?? 0;
     $displayName = $applicant?->full_name ?? auth()->user()?->name;
     $initials    = collect(preg_split('/\s+/', trim((string) $displayName)))->filter()->take(2)->map(fn ($w) => mb_substr($w, 0, 1))->implode('') ?: 'A';
     $showLang    = \App\Models\Setting::get('localization.show_language_switcher', true);

@@ -78,8 +78,8 @@ class ApplicantDashboardController extends Controller
             ? $applicant->applications()->with('vacancy')->where('status', ApplicationStatus::CorrectionRequired)->latest()->first()
             : null;
 
-        $messages = $applicant ? $applicant->notifications()->latest()->limit(4)->get() : collect();
-        $unreadMessages = $applicant ? $applicant->notifications()->whereNull('read_at')->count() : 0;
+        $messages = $applicant ? $applicant->notifications()->withoutOutdatedCalls()->latest()->limit(4)->get() : collect();
+        $unreadMessages = $applicant ? $applicant->notifications()->withoutOutdatedCalls()->whereNull('read_at')->count() : 0;
 
         // A few open vacancies the applicant has not applied to yet.
         $appliedIds = $applicant ? $applicant->applications()->pluck('vacancy_id') : collect();

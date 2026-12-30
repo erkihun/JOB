@@ -4,9 +4,12 @@ namespace App\Models;
 
 use App\Enums\NotificationType;
 use App\Models\Concerns\HasOrderedUuid;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Query\Builder as QueryBuilder;
+use Illuminate\Support\Facades\DB;
 
 class ApplicantNotification extends Model
 {
@@ -43,6 +46,36 @@ class ApplicantNotification extends Model
     public function application(): BelongsTo
     {
         return $this->belongsTo(Application::class);
+    }
+
+    /**
+     * What an applicant is shown: of the messages giving an application's exam or interview
+     * date, only the latest. Someone called to several sessions (say a written and a practical
+     * test) keeps the message of each; then only repeats with the same text are left out.
+     *
+     * @param  Builder<self>  $query
+     */
+    public function scopeWithoutOutdatedCalls(Builder $query): void
+    {
+        $calls = [NotificationType::ExamInvitation->value, NotificationType::InterviewInvitation->value, NotificationType::ScheduleChanged->value];
+        $sessions = DB::table('exam_interview_applicants as called')->selectRaw('count(*)')
+            ->whereColumn('called.application_id', 'applicant_notifications.application_id');
+
+        $query->where(fn (Builder $q) => $q
+            ->whereNotIn('applicant_notifications.type', $calls)
+            ->orWhereNull('applicant_notifications.application_id')
+            ->orWhereNotExists(fn (QueryBuilder $newer) => $newer->selectRaw('1')->from('applicant_notifications as newer')
+                ->whereColumn('newer.applicant_id', 'applicant_notifications.applicant_id')
+                ->whereColumn('newer.application_id', 'applicant_notifications.application_id')
+                ->whereIn('newer.type', $calls)
+                ->where(fn (QueryBuilder $q) => $q
+                    ->whereColumn('newer.created_at', '>', 'applicant_notifications.created_at')
+                    ->orWhere(fn (QueryBuilder $q) => $q
+                        ->whereColumn('newer.created_at', 'applicant_notifications.created_at')
+                        ->whereColumn('newer.id', '>', 'applicant_notifications.id')))
+                ->where(fn (QueryBuilder $q) => $q
+                    ->whereColumn('newer.message', 'applicant_notifications.message')
+                    ->orWhere($sessions, '<=', 1))));
     }
 
     /** The message for a reader, by default in the current language. See et_text(). */

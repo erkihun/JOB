@@ -128,6 +128,7 @@ class ApplicationController extends Controller
         // Messages sent about this application.
         $messages = $application->applicant->notifications()
             ->where('application_id', $application->id)
+            ->withoutOutdatedCalls()
             ->latest()
             ->limit(8)
             ->get();
