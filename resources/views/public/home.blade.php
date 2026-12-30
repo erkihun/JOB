@@ -52,7 +52,8 @@
          x-init="start()" @focusin="stop()"
          @else x-data="{ active: 0 }" @endif>
 
-    {{-- Slider images sit behind a strong ink overlay so text always stays readable --}}
+    {{-- Slider images sit behind an ink overlay: dense enough under the text to stay readable
+         on any photo, lighter to the right so the picture itself shows. --}}
     @foreach($slides as $i => $slide)
         @if($slide['image'])
         <img src="{{ $slide['image'] }}" alt="" aria-hidden="true"
@@ -63,7 +64,8 @@
         @endif
     @endforeach
     @if($slides->contains(fn ($s) => $s['image']))
-    <div class="absolute inset-0 -z-10 bg-ink/85" aria-hidden="true"></div>
+    <div class="absolute inset-0 -z-10" aria-hidden="true"
+         style="background:rgb(11 42 48 / .75);background:linear-gradient(90deg, color-mix(in srgb, var(--color-ink) 75%, transparent) 0, color-mix(in srgb, var(--color-ink) 70%, transparent) max(40rem, 58%), color-mix(in srgb, var(--color-ink) 25%, transparent) 100%)"></div>
     @endif
 
     <div class="mx-auto grid max-w-7xl gap-10 px-4 py-14 sm:px-6 sm:py-16 lg:grid-cols-12 lg:gap-14 lg:px-8 lg:py-20">
@@ -77,7 +79,7 @@
                 @foreach($slides as $i => $slide)
                 <div x-show="active === {{ $i }}" @if($i !== 0) style="display:none" @endif>
                     <h1 class="text-4xl font-extrabold leading-[1.1] tracking-tight sm:text-5xl">{{ $slide['title'] ?: __('public.hero_title') }}</h1>
-                    <p class="mt-5 max-w-xl text-lg leading-relaxed text-white/80">{{ $slide['subtitle'] ?: __('public.hero_description', ['org' => $orgName]) }}</p>
+                    <p class="mt-5 max-w-xl text-lg leading-relaxed text-white/90">{{ $slide['subtitle'] ?: __('public.hero_description', ['org' => $orgName]) }}</p>
                     @if($slide['btnText'] && $slide['btnLink'])
                     <a href="{{ $slide['btnLink'] }}" class="mt-5 inline-flex items-center gap-1.5 font-bold text-white underline decoration-white/40 underline-offset-4 hover:decoration-white">
                         {{ $slide['btnText'] }} <x-public.icon name="arrow-right" class="h-4 w-4" />
@@ -117,7 +119,7 @@
 
             @if($departments->isNotEmpty())
             <div class="mt-5 flex flex-wrap items-center gap-2 text-sm">
-                <span class="font-semibold text-white/60">{{ __('public.popular') }}</span>
+                <span class="font-semibold text-white/90">{{ __('public.popular') }}</span>
                 @foreach($departments->take(4) as $dept)
                 <a href="{{ route('vacancies.index', ['department' => $dept->department]) }}"
                    class="rounded-full border border-white/20 px-3 py-1.5 font-semibold text-white/90 transition hover:border-white/50 hover:bg-white/10">{{ $dept->department }}</a>

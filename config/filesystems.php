@@ -40,7 +40,9 @@ return [
         'local' => [
             'driver' => 'local',
             'root' => storage_path('app/private'),
-            'serve' => true,
+            // Private files go through authorised controllers only; "true" would also
+            // claim /storage/{path}, which belongs to the public disk.
+            'serve' => false,
             'throw' => false,
             'report' => false,
         ],

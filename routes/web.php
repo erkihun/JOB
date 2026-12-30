@@ -42,6 +42,7 @@ use App\Http\Controllers\Auth\UnifiedAuthController;
 use App\Http\Controllers\Public\AnnouncementController as PublicAnnouncementController;
 use App\Http\Controllers\Public\ApplicationTrackingController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\PublicStorageController;
 use App\Http\Controllers\Public\VacancyController;
 use App\Models\Setting;
 use App\Models\User;
@@ -82,6 +83,10 @@ Route::post('/logout', [UnifiedAuthController::class, 'logout'])
 Route::get('/', HomeController::class)->name('home');
 Route::get('/vacancies', [VacancyController::class, 'index'])->name('vacancies.index');
 Route::get('/vacancies/{vacancy}', [VacancyController::class, 'show'])->name('vacancies.show');
+// Uploaded public images when the public/storage link does not exist.
+Route::get('/storage/{path}', PublicStorageController::class)
+    ->where('path', '.*')->withoutMiddleware('web')->name('storage.public');
+
 Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('announcements.index');
 Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('announcements.show');
 

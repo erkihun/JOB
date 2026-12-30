@@ -112,6 +112,9 @@ Never use local default credentials in production.
 # Ensure storage is linked for public assets (logos, sliders)
 php artisan storage:link
 
+# On hosting without shell access the link may be skipped: the application then
+# serves /storage/... from the public disk itself (slower, but it works).
+
 # Set correct permissions
 chmod -R 775 storage bootstrap/cache
 chown -R www-data:www-data storage bootstrap/cache
