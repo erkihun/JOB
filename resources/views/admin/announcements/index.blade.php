@@ -11,10 +11,12 @@
     <x-admin.page-header :title="__('menus.announcements')"
                          :description="__('messages.ann_list_intro')"
                          :crumbs="[['label' => __('menus.recruitment')], ['label' => __('menus.announcements')]]">
+        @can('vacancies.create')
         <a href="{{ route('admin.announcements.create') }}" class="btn btn-primary">
             <svg class="h-4 w-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 4v16m8-8H4"/></svg>
             {{ __('messages.add_announcement') }}
         </a>
+        @endcan
     </x-admin.page-header>
 
     <x-admin.filters :reset="route('admin.announcements.index')" :active="request()->hasAny(['search', 'state'])">
@@ -66,12 +68,15 @@
                         @if($annDays !== null)
                             <p class="mt-0.5 text-xs text-gray-600">{{ trans_choice('recruitment.days_remaining', $annDays, ['count' => $annDays]) }}</p>
                         @elseif($annStage === \App\Enums\RecruitmentStage::Upcoming)
-                            <p class="mt-0.5 text-xs text-gray-600">{{ __('recruitment.opens_in', ['date' => et_date($ann->published_at?->isFuture() ? $ann->published_at : $ann->opening_date, 'M d, Y')]) }}</p>
+                            @php($annOpens = $ann->published_at?->isFuture() ? $ann->published_at : $ann->opening_date)
+                            <p class="mt-0.5 text-xs text-gray-600">{{ $annOpens ? __('recruitment.opens_in', ['date' => et_date($annOpens, 'M d, Y')]) : __('recruitment.dates_not_set') }}</p>
                         @endif
                     </td>
                     <td class="table-td">
                         <div class="table-actions">
+                            @can('vacancies.update')
                             <a href="{{ route('admin.announcements.edit', $ann) }}" class="btn btn-secondary btn-sm">{{ __('messages.edit') }}</a>
+                            @endcan
                             <x-admin.row-menu>
                                 <a href="{{ route('admin.announcements.show', $ann) }}" class="menu-item">{{ __('messages.view') }}</a>
                                 @if($ann->isPublished())
@@ -80,11 +85,13 @@
                                 @can('vacancies.create')
                                 <a href="{{ route('admin.vacancies.create', ['announcement_id' => $ann->id]) }}" class="menu-item">{{ __('vacancies.create_vacancy') }}</a>
                                 @endcan
+                                @can('vacancies.delete')
                                 <div class="menu-divider"></div>
                                 <form method="POST" action="{{ route('admin.announcements.destroy', $ann) }}" onsubmit="return confirm(@js(__('messages.confirm_delete')))">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="menu-item menu-item-danger">{{ __('messages.delete') }}</button>
                                 </form>
+                                @endcan
                             </x-admin.row-menu>
                         </div>
                     </td>
@@ -92,7 +99,9 @@
                 @empty
                 <tr><td colspan="6">
                     <x-admin.empty :text="request()->hasAny(['search', 'state']) ? __('messages.empty_filtered') : __('messages.ann_empty_hint')">
+                        @can('vacancies.create')
                         <a href="{{ route('admin.announcements.create') }}" class="btn btn-primary btn-sm">{{ __('messages.add_announcement') }}</a>
+                        @endcan
                     </x-admin.empty>
                 </td></tr>
                 @endforelse

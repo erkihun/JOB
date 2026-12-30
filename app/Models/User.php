@@ -101,6 +101,23 @@ class User extends Authenticatable implements HasLocalePreference
             ->exists();
     }
 
+    /**
+     * The first admin page this staff user can open: the dashboard when
+     * allowed, otherwise the area their role works in, never a 403.
+     */
+    public function adminHomeUrl(): string
+    {
+        if ($this->can('dashboard.view')) {
+            return route('admin.dashboard');
+        }
+
+        if ($this->can('settings.view') || $this->can('sliders.view')) {
+            return route('admin.hero-sliders.index');
+        }
+
+        return route('admin.profile.edit');
+    }
+
     public function consumeRecoveryCode(string $code): bool
     {
         $hashes = (array) ($this->google2fa_recovery_codes ?? []);
@@ -121,7 +138,9 @@ class User extends Authenticatable implements HasLocalePreference
     {
         $token = (string) $request->cookie($this->mfaRememberCookieName());
 
-        if ($token === '') {
+        // Remembering devices switched off (0 days) means every sign-in needs a code,
+        // including devices that were remembered before the setting changed.
+        if ($token === '' || app(\App\Services\Security\MfaSettings::class)->rememberDeviceDays() === 0) {
             return false;
         }
 

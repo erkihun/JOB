@@ -29,7 +29,7 @@
         ['route' => 'track.show',          'label' => __('menus.track_application'), 'match' => 'track.*',         'icon' => 'track'],
     ];
     $dashboardRoute = auth()->check()
-        ? (auth()->user()->canAccessAdminArea() ? route('admin.dashboard') : route('applicant.dashboard'))
+        ? (auth()->user()->canAccessAdminArea() ? auth()->user()->adminHomeUrl() : route('applicant.dashboard'))
         : null;
     $languages = ['en' => 'EN', 'am' => 'አማ'];
     $languages = array_intersect_key($languages, array_flip((array) \App\Models\Setting::get('app.available_locales', ['en', 'am'])));
@@ -248,6 +248,8 @@
         'YouTube'     => [\App\Models\Setting::get('org.youtube', ''), 'M23.498 6.186a3.016 3.016 0 00-2.122-2.136C19.505 3.545 12 3.545 12 3.545s-7.505 0-9.377.505A3.017 3.017 0 00.502 6.186C0 8.07 0 12 0 12s0 3.93.502 5.814a3.016 3.016 0 002.122 2.136c1.871.505 9.376.505 9.376.505s7.505 0 9.377-.505a3.015 3.015 0 002.122-2.136C24 15.93 24 12 24 12s0-3.93-.502-5.814zM9.545 15.568V8.432L15.818 12l-6.273 3.568z'],
     ], fn ($s) => filled($s[0]));
     $footerLink = 'transition hover:text-white';
+    $footerMenuLink = 'group inline-flex items-start gap-2.5 transition hover:text-white';
+    $footerIcon = 'mt-1 h-4 w-4 shrink-0 text-white/40 transition group-hover:text-white';
     $footerHeading = 'mb-4 text-xs font-extrabold uppercase tracking-wider text-white';
 @endphp
 <footer class="bg-ink text-[15px] text-white/70">
@@ -281,7 +283,7 @@
                 <h2 class="{{ $footerHeading }}">{{ __('public.footer_quick_links') }}</h2>
                 <ul class="space-y-2.5">
                     @foreach($publicNav as $item)
-                    <li><a href="{{ route($item['route']) }}" class="{{ $footerLink }}">{{ $item['label'] }}</a></li>
+                    <li><a href="{{ route($item['route']) }}" class="{{ $footerMenuLink }}"><x-public.icon :name="$item['icon']" class="{{ $footerIcon }}" />{{ $item['label'] }}</a></li>
                     @endforeach
                 </ul>
             </div>
@@ -291,14 +293,14 @@
                 <h2 class="{{ $footerHeading }}">{{ __('public.footer_applicant') }}</h2>
                 <ul class="space-y-2.5">
                     @auth
-                        <li><a href="{{ $dashboardRoute }}" class="{{ $footerLink }}">{{ __('menus.dashboard') }}</a></li>
+                        <li><a href="{{ $dashboardRoute }}" class="{{ $footerMenuLink }}"><x-public.icon name="dashboard" class="{{ $footerIcon }}" />{{ __('menus.dashboard') }}</a></li>
                         @if(auth()->user()->hasRole('applicant'))
-                        <li><a href="{{ route('applicant.applications.index') }}" class="{{ $footerLink }}">{{ __('menus.my_applications') }}</a></li>
-                        <li><a href="{{ route('applicant.profile.show') }}" class="{{ $footerLink }}">{{ __('menus.profile') }}</a></li>
+                        <li><a href="{{ route('applicant.applications.index') }}" class="{{ $footerMenuLink }}"><x-public.icon name="file-text" class="{{ $footerIcon }}" />{{ __('menus.my_applications') }}</a></li>
+                        <li><a href="{{ route('applicant.profile.show') }}" class="{{ $footerMenuLink }}"><x-public.icon name="user" class="{{ $footerIcon }}" />{{ __('menus.profile') }}</a></li>
                         @endif
                     @else
-                        <li><a href="{{ route('applicant.register') }}" class="{{ $footerLink }}">{{ __('public.create_account') }}</a></li>
-                        <li><a href="{{ route('login') }}" class="{{ $footerLink }}">{{ __('public.sign_in') }}</a></li>
+                        <li><a href="{{ route('applicant.register') }}" class="{{ $footerMenuLink }}"><x-public.icon name="user-plus" class="{{ $footerIcon }}" />{{ __('public.create_account') }}</a></li>
+                        <li><a href="{{ route('login') }}" class="{{ $footerMenuLink }}"><x-public.icon name="login" class="{{ $footerIcon }}" />{{ __('public.sign_in') }}</a></li>
                     @endauth
                 </ul>
             </div>

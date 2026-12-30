@@ -328,6 +328,33 @@ html.dark .settings-workspace {
 .dl-grid dt { @apply text-[13px] font-semibold text-gray-600; }
 .dl-grid dd { @apply mt-1 text-sm text-gray-900; }
 
+.application-detail { max-width: 80rem; margin-inline: auto; overflow-wrap: anywhere; }
+.application-summary { border-top: 3px solid var(--color-brand); }
+.application-summary dt { @apply text-xs font-semibold text-gray-600; }
+.application-summary dd { @apply mt-1 font-semibold text-gray-900; }
+.application-detail .dl-grid {
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr));
+}
+.application-history-entry {
+    margin-inline-start: .3rem;
+    padding: 0 0 1rem 1rem;
+    border-inline-start: 2px solid var(--color-gray-200);
+    position: relative;
+}
+.application-history-entry:last-child { padding-bottom: 0; }
+.application-history-entry::before {
+    content: '';
+    position: absolute;
+    inset-inline-start: -.3rem;
+    top: .4rem;
+    width: .5rem;
+    height: .5rem;
+    border-radius: 50%;
+    background: var(--color-brand);
+}
+html.dark .application-summary dt { color: var(--color-gray-300); }
+html.dark .application-summary dd { color: var(--color-gray-100); }
+
 /* -- Forms --------------------------------------------------------------- */
 .form-label { @apply mb-1.5 block text-[13px] font-semibold text-gray-700; }
 .form-required { @apply text-red-600; }

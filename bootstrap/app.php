@@ -43,6 +43,18 @@ return Application::configure(basePath: dirname(__DIR__))
         $exceptions->dontFlash(['smtp_password', 'messaging_secret']);
         // Laravel converts TokenMismatchException to a 419 before render callbacks run.
         $exceptions->render(function (HttpException $e, $request) {
+            // 4xx answers to JSON clients carry only a message, never the
+            // exception class, file paths or stack trace (even with APP_DEBUG on).
+            if ($request->expectsJson() && $e->getStatusCode() < 500) {
+                $status = $e->getStatusCode();
+
+                return response()->json(
+                    ['message' => $e->getMessage() !== '' ? $e->getMessage() : (\Symfony\Component\HttpFoundation\Response::$statusTexts[$status] ?? 'Error')],
+                    $status,
+                    $e->getHeaders(),
+                );
+            }
+
             if ($e->getStatusCode() !== 419 || $request->expectsJson()) {
                 return null;
             }

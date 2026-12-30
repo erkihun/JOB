@@ -23,6 +23,9 @@ use PragmaRX\Google2FALaravel\Support\Authenticator;
 
 final class MfaController extends Controller
 {
+    /** Wrong codes allowed in one sign-in before the password is asked for again. */
+    private const MAX_FAILED_CODES = 5;
+
     public function __construct(
         private readonly Google2FA $google2fa,
         private readonly MfaSettings $settings,
@@ -33,10 +36,8 @@ final class MfaController extends Controller
         /** @var User $user */
         $user = Auth::user();
 
-        if (! $this->settings->enabled()) {
-            return redirect()->to($this->destinationFor($user));
-        }
-
+        // Users can always manage (or opt in to) their own 2FA, even when the
+        // organisation-wide requirement is switched off.
         if ($user->hasTwoFactorEnabled()) {
             if (! session(config('google2fa.session_var').'.auth_passed') && ! $user->hasRememberedMfaDevice($request)) {
                 return redirect()->route('mfa.challenge');
@@ -158,7 +159,7 @@ final class MfaController extends Controller
         }
 
         if (session(config('google2fa.session_var').'.auth_passed')) {
-            return redirect()->intended($this->destinationFor($user));
+            return app(\App\Support\SafeIntendedRedirect::class)->to(request(), $user, $this->destinationFor($user));
         }
 
         return view('auth.mfa.challenge', [
@@ -195,14 +196,33 @@ final class MfaController extends Controller
         }
 
         if (! $valid) {
+            $failures = (int) $request->session()->get('mfa.failed_attempts', 0) + 1;
+            $request->session()->put('mfa.failed_attempts', $failures);
+            AuditLog::record('mfa_failed', 'auth', (string) $user->id);
+
+            // Too many wrong codes: end the half-finished sign-in, so the next
+            // try needs the password again (where the login rate limit applies).
+            if ($failures >= self::MAX_FAILED_CODES) {
+                AuditLog::record('mfa_locked_out', 'auth', (string) $user->id);
+                $locale = app()->getLocale();
+                Auth::logout();
+                $request->session()->invalidate();
+                $request->session()->regenerateToken();
+                $request->session()->put('locale', $locale);
+
+                return redirect()->route('login')
+                    ->withErrors(['email' => __('auth.mfa_too_many_attempts')]);
+            }
+
             return back()
                 ->withErrors(['one_time_password' => __('auth.mfa_invalid_code')])
-                ->withInput();
+                ->withInput($request->only('remember_device'));
         }
 
+        $request->session()->forget('mfa.failed_attempts');
         app(Authenticator::class)->boot($request)->login();
 
-        $response = redirect()->intended($this->destinationFor($user));
+        $response = app(\App\Support\SafeIntendedRedirect::class)->to($request, $user, $this->destinationFor($user));
 
         if ($request->boolean('remember_device') && $this->settings->rememberDeviceDays() > 0) {
             $response = $user->rememberMfaDevice($response, $this->settings->rememberDeviceDays());
@@ -226,7 +246,7 @@ final class MfaController extends Controller
     private function destinationFor(User $user): string
     {
         if ($user->canAccessAdminArea()) {
-            return route('admin.dashboard');
+            return $user->adminHomeUrl();
         }
 
         if ($user->hasRole('applicant')) {

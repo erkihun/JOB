@@ -87,6 +87,14 @@
                 </div>
             </form>
         </div>
+
+        {{-- Way out for someone without their phone or on the wrong account. --}}
+        <form method="POST" action="{{ route('logout') }}" class="mt-6 text-center">
+            @csrf
+            <button type="submit" class="text-sm text-slate-400 underline-offset-2 hover:text-slate-200 hover:underline focus:outline-none">
+                {{ __('auth.mfa_sign_out') }}
+            </button>
+        </form>
     </div>
 </div>
 

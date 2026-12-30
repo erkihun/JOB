@@ -11,7 +11,9 @@
     $user = auth()->user();
     $canRecord = fn ($schedule) => $user->hasAnyRole(['super_admin', 'admin', 'hr_manager'])
         || $user->hasPermissionTo($schedule->type->isExamLike() ? 'exams.record-results' : 'interviews.record-results');
-    $scheduleUrl = fn ($schedule) => $canRecord($schedule) ? route('admin.schedules.results', $schedule) : route('admin.schedules.edit', $schedule);
+    // Results for recorders, edit for managers, otherwise no link (e.g. HR officers only view).
+    $scheduleUrl = fn ($schedule) => $canRecord($schedule) ? route('admin.schedules.results', $schedule)
+        : ($user->can('schedules.manage') ? route('admin.schedules.edit', $schedule) : null);
     // A joint session (one row per position) is a single calendar entry for people who can invite to it.
     $calendarEntries = fn ($items) => $items
         ->groupBy(fn ($s) => $user->can($s->type->invitePermission()) ? $s->sessionKey() : $s->id)
@@ -32,10 +34,12 @@
         @canany(['exams.assign-applicants', 'interviews.assign-applicants'])
         <a href="{{ route('admin.schedules.bulk-invite') }}" class="btn btn-secondary">{{ __('messages.bulk_invite') }}</a>
         @endcanany
+        @can('schedules.manage')
         <a href="{{ route('admin.schedules.create') }}" class="btn btn-primary">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
             {{ __('messages.add_schedule') }}
         </a>
+        @endcan
     </x-admin.page-header>
 
     {{-- Filters + view switch --}}
@@ -202,11 +206,13 @@
                                 @if($canRecord($schedule))
                                 <a href="{{ route('admin.schedules.results', $schedule) }}" class="btn btn-secondary btn-sm">{{ __('messages.results') }}</a>
                                 @endif
+                                @can('schedules.manage')
                                 <a href="{{ route('admin.schedules.edit', $schedule) }}" class="btn btn-secondary btn-sm">{{ __('messages.edit') }}</a>
                                 <form method="POST" action="{{ route('admin.schedules.destroy', $schedule) }}" onsubmit="return confirm(@js(__('messages.confirm_delete')))">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-danger-soft btn-sm">{{ __('messages.delete') }}</button>
                                 </form>
+                                @endcan
                             </div>
                         </td>
                     </tr>

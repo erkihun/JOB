@@ -61,7 +61,7 @@ class InstitutionController extends Controller
     {
         $this->authorize('view', $institution);
 
-        $institution->load('vacancies');
+        $institution->load('vacancies.announcement');
 
         return view('admin.institutions.show', compact('institution'));
     }

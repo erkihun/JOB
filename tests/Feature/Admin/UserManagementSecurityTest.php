@@ -152,3 +152,29 @@ test('creating a user writes an audit log entry', function () {
 
     expect(AuditLog::where('action', 'user_created')->where('record_id', $created->id)->exists())->toBeTrue();
 });
+
+test('an admin cannot open a super admin edit form', function (): void {
+    $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+    $super = \App\Models\User::factory()->superAdmin()->create();
+
+    $this->actingAs(\App\Models\User::factory()->admin()->create())
+        ->get(route('admin.users.edit', $super))
+        ->assertForbidden();
+});
+
+test('the role list offered to an admin leaves out super admin', function (): void {
+    $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+    $html = $this->actingAs(\App\Models\User::factory()->admin()->create())
+        ->get(route('admin.users.create'))->assertOk()->getContent();
+
+    expect($html)->not->toContain('value="super_admin"')
+        ->and($html)->toContain('value="hr_manager"');
+});
+
+test('a super admin is still offered the super admin role', function (): void {
+    $this->seed(\Database\Seeders\RolesAndPermissionsSeeder::class);
+    $html = $this->actingAs(\App\Models\User::factory()->superAdmin()->create())
+        ->get(route('admin.users.create'))->assertOk()->getContent();
+
+    expect($html)->toContain('value="super_admin"');
+});

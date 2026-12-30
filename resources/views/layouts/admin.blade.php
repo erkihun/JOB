@@ -1,9 +1,13 @@
 <!DOCTYPE html>
+@php
+    $partialNavigation = request()->header('X-Admin-Navigation') === 'partial';
+@endphp
 <html lang="{{ app()->getLocale() }}" class="h-full locale-{{ app()->getLocale() }} lang-{{ app()->getLocale() }}">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <title>@yield('title', __('menus.dashboard')) — {{ \App\Models\Setting::get('org.name', config('app.name')) }}</title>
+    @unless($partialNavigation)
     @include('partials.favicon')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     {{-- Apply saved dark mode and sidebar width before the first paint, so a refresh never slides or flashes. --}}
@@ -139,6 +143,7 @@
         transform: scaleX(1);
     }
     </style>
+    @endunless
 </head>
 <body class="h-full bg-gray-50 font-sans text-gray-900 antialiased locale-{{ app()->getLocale() }} lang-{{ app()->getLocale() }}"
       x-data="adminShell()"
@@ -149,6 +154,7 @@
 {{-- ════════════════════════════════════════════════════════════
      Mobile overlay
 ════════════════════════════════════════════════════════════ --}}
+@unless($partialNavigation)
 <div x-show="sidebarOpen"
      x-transition:enter="transition-opacity ease-linear duration-200"
      x-transition:enter-start="opacity-0" x-transition:enter-end="opacity-100"
@@ -177,7 +183,7 @@
 
     {{-- ── Brand + collapse ── --}}
     <div class="flex min-h-16 shrink-0 items-center gap-3 px-3.5 py-2" style="border-bottom: 1px solid var(--sb-border);">
-        <a href="{{ route('admin.dashboard') }}" class="flex min-w-0 flex-1 items-center gap-3" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
+        <a href="{{ auth()->user()->adminHomeUrl() }}" class="flex min-w-0 flex-1 items-center gap-3" :class="sidebarCollapsed && !sidebarOpen ? 'justify-center' : ''">
             @if($orgLogo)
             <img src="{{ Storage::url(\App\Support\OptimizedImage::logo($orgLogo)) }}" alt="" class="shrink-0 rounded-lg bg-white object-contain p-0.5"
                  style="width: {{ $adminLogoSize }}px; height: {{ $adminLogoSize }}px; box-shadow: 0 0 0 1px var(--sb-line);">
@@ -214,16 +220,16 @@
     </div>
 
     {{-- ── Navigation ── --}}
+    @endunless
     <nav class="sidebar-nav flex-1 overflow-y-auto overflow-x-hidden px-2.5 pb-3" :class="sidebarCollapsed && !sidebarOpen ? 'pt-14' : 'pt-2'"
          aria-label="{{ __('menus.admin_panel') }}">
         @php
         $authUser = auth()->user();
         $nav = [];
-        $canManageExamInterview =
-            $authUser->hasAnyRole(['super_admin','admin','hr_manager','hr_officer','exam_officer','interview_officer'])
-            || $authUser->hasAnyPermission(['exams.view','interviews.view','exams.record-results','interviews.record-results']);
+        // Same gate the schedules / final-results routes enforce.
+        $canManageExamInterview = $authUser->can('schedules.access');
 
-        $nav[] = [
+        if ($authUser->can('dashboard.view')) $nav[] = [
             'route' => 'admin.dashboard', 'label' => __('menus.dashboard'),
             'match' => 'admin.dashboard',
             'icon'  => 'M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6',
@@ -271,7 +277,7 @@
             $nav[] = ['route'=>'admin.final-results.index','label'=>__('menus.final_results'),'match'=>'admin.final-results.*',
                 'icon'=>'M9 12l2 2 4-4M7 4h10a2 2 0 012 2v12a2 2 0 01-2 2H7a2 2 0 01-2-2V6a2 2 0 012-2z'];
         }
-        if ($authUser->hasAnyRole(['super_admin','admin','hr_manager']) || $canAnyPerm(['notifications.view','notifications.templates.manage','notifications.send'])) {
+        if ($authUser->can('notifications.templates.manage')) {
             $nav[] = 'notifications';
             $nav[] = ['route'=>'admin.notification-templates.index','label'=>__('menus.notification_templates'),'match'=>'admin.notification-templates.*',
                 'icon'=>'M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9'];
@@ -290,14 +296,15 @@
                 $nav[] = ['route'=>'admin.roles.index','label'=>__('menus.roles'),'match'=>'admin.roles.*',
                     'icon'=>'M9 12l2 2 4-4m5.618-4.016A11.955 11.955 0 0112 2.944a11.955 11.955 0 01-8.618 3.04A12.02 12.02 0 003 9c0 5.591 3.824 10.29 9 11.622 5.176-1.332 9-6.03 9-11.622 0-1.042-.133-2.052-.382-3.016z'];
         }
-        if ($canAnyPerm(['settings.view','audit.view','backups.view'])) {
+        if ($canAnyPerm(['settings.view','sliders.view','audit.view','backups.view'])) {
             $nav[] = 'system';
             if ($canPerm('settings.view')) {
                 $nav[] = ['route'=>'admin.settings.index',   'label'=>__('menus.settings'),   'match'=>'admin.settings.*',
                     'icon'=>'M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z M15 12a3 3 0 11-6 0 3 3 0 016 0z'];
+            }
+            if ($canAnyPerm(['settings.view','sliders.view']))
                 $nav[] = ['route'=>'admin.hero-sliders.index','label'=>__('menus.hero_slider'),'match'=>'admin.hero-sliders.*',
                     'icon'=>'M4 16l4.586-4.586a2 2 0 012.828 0L16 16m-2-2l1.586-1.586a2 2 0 012.828 0L20 14m-6-6h.01M6 20h12a2 2 0 002-2V6a2 2 0 00-2-2H6a2 2 0 00-2 2v12a2 2 0 002 2z'];
-            }
             if ($canPerm('backups.view'))
                 $nav[] = ['route'=>'admin.backups.index','label'=>__('menus.backups'),'match'=>'admin.backups.*',
                     'icon'=>'M4 7v10c0 2.2 3.6 4 8 4s8-1.8 8-4V7M4 7c0 2.2 3.6 4 8 4s8-1.8 8-4M4 7c0-2.2 3.6-4 8-4s8 1.8 8 4m0 5c0 2.2-3.6 4-8 4s-8-1.8-8-4'];
@@ -399,6 +406,7 @@
     </nav>
 
     {{-- ── Footer ── --}}
+    @unless($partialNavigation)
     <div class="shrink-0 space-y-2 p-2.5" style="border-top: 1px solid var(--sb-border);">
         {{-- Language switch lives here on mobile (topbar hides it) --}}
         @if(\App\Models\Setting::get('localization.show_language_switcher', true))
@@ -436,6 +444,7 @@
     {{-- ════════════════════════════════════════════════════════════
          Topbar — LEFT breadcrumb | CENTER search | RIGHT language, theme, user
     ════════════════════════════════════════════════════════════ --}}
+    @endunless
     @php
         $userName     = auth()->user()?->name ?? 'User';
         $userRole     = auth()->user()?->roles->first()?->name ?? '';
@@ -450,6 +459,7 @@
             if (request()->routeIs($navItem['match'])) { $crumbGroup = $lastGroup; break; }
         }
     @endphp
+    @unless($partialNavigation)
     <header class="sticky top-0 z-30 flex h-16 shrink-0 items-center gap-3 px-4 sm:px-6"
             style="background: var(--tb-bg); border-bottom: 1px solid var(--tb-border); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px);">
 
@@ -459,6 +469,7 @@
                     aria-label="{{ __('public.menu') }}" aria-controls="admin-sidebar" :aria-expanded="sidebarOpen.toString()">
                 <svg class="h-5 w-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M4 6h16M4 12h16M4 18h16"/></svg>
             </button>
+    @endunless
             <nav aria-label="Breadcrumb" class="min-w-0" data-admin-breadcrumb>
                 <ol class="flex min-w-0 items-center gap-2 text-sm">
                     @if($crumbGroup)
@@ -473,6 +484,7 @@
                     @endif
                 </ol>
             </nav>
+        @unless($partialNavigation)
         </div>
 
         {{-- CENTER: search (Ctrl K) --}}
@@ -655,6 +667,7 @@
     </div>
 
     {{-- ── Flash messages ──────────────────────────────────────────── --}}
+    @endunless
     <div id="admin-page-frame" data-admin-page-frame>
     @php
         $flashes = [
@@ -701,6 +714,7 @@
          ethiopianDatepicker() before Alpine initialises the new page. --}}
     @stack('scripts')
     </div>
+@unless($partialNavigation)
 </div>
 
 <script>
@@ -932,5 +946,6 @@ function adminShell() {
     window.addEventListener('popstate', () => visit(window.location.href, false));
 })();
 </script>
+@endunless
 </body>
 </html>

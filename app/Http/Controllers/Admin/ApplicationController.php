@@ -73,7 +73,7 @@ class ApplicationController extends Controller
     {
         $canViewSensitive = auth()->user()?->hasPermissionTo('applications.view-sensitive') ?? false;
 
-        $application->load(['applicant.profileDocuments', 'vacancy.announcement', 'vacancy.institution', 'documents.vacancyDocument', 'screeningReviews.reviewer', 'screener']);
+        $application->load(['applicant', 'vacancy.announcement', 'vacancy.institution', 'documents.vacancyDocument', 'screeningReviews.reviewer', 'screener']);
 
         $timeline = app(RecruitmentTimelineService::class);
         $announcement = $application->vacancy?->announcement;

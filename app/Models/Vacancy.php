@@ -5,6 +5,7 @@ declare(strict_types=1);
 namespace App\Models;
 
 use App\Enums\EmploymentType;
+use App\Enums\RecruitmentStage;
 use App\Enums\VacancyStatus;
 use App\Models\Concerns\HasOrderedUuid;
 use App\Services\Recruitment\RecruitmentTimelineService;
@@ -122,6 +123,29 @@ class Vacancy extends Model
     public function canAcceptApplications(): bool
     {
         return app(RecruitmentTimelineService::class)->canSubmitApplication($this);
+    }
+
+    /**
+     * Status to show staff. A vacancy stored as Open follows its announcement
+     * once the announcement has moved past the application period (closed,
+     * screening, exam, …), so lists never call a finished vacancy "Open".
+     * The stored value is left alone so a deadline extension reopens it.
+     */
+    public function effectiveStatus(): VacancyStatus
+    {
+        if ($this->status !== VacancyStatus::Open || $this->announcement === null) {
+            return $this->status;
+        }
+
+        return match ($this->announcement->stage()) {
+            RecruitmentStage::Closed => VacancyStatus::Closed,
+            RecruitmentStage::Screening => VacancyStatus::Screening,
+            RecruitmentStage::Exam => VacancyStatus::ExamStage,
+            RecruitmentStage::Interview => VacancyStatus::InterviewStage,
+            RecruitmentStage::Finalized => VacancyStatus::Finalized,
+            RecruitmentStage::Cancelled => VacancyStatus::Cancelled,
+            default => $this->status,
+        };
     }
 
     /** Translation key explaining why applications are refused (null when accepted). */

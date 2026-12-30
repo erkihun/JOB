@@ -25,6 +25,8 @@ return [
     'verify_mfa' => 'Verify',
     'remember_this_device' => 'Remember this device for :days days',
     'mfa_invalid_code' => 'Invalid verification code. Please try again.',
+    'mfa_sign_out' => 'Sign out or use a different account',
+    'mfa_too_many_attempts' => 'Too many wrong codes. For your security you have been signed out. Sign in again with your password.',
     'mfa_enabled' => 'Multi-factor authentication is now enabled.',
     'mfa_disabled' => 'Multi-factor authentication has been disabled.',
     'mfa_enabled_status' => 'Multi-factor authentication is enabled for this account.',

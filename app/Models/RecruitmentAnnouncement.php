@@ -109,6 +109,24 @@ class RecruitmentAnnouncement extends Model
         return app(RecruitmentTimelineService::class)->stage($this);
     }
 
+    /** Positions can be added only before the application period has ended. */
+    public function acceptsNewVacancies(): bool
+    {
+        return ! $this->trashed()
+            && in_array($this->stage(), [RecruitmentStage::Draft, RecruitmentStage::Upcoming, RecruitmentStage::Open], true);
+    }
+
+    /** @param  Builder<RecruitmentAnnouncement>  $query */
+    public function scopeAcceptingNewVacancies(Builder $query): Builder
+    {
+        $today = app(RecruitmentTimelineService::class)->now()->toDateString();
+
+        return $query->where(fn (Builder $q) => $q
+            ->where('status', RecruitmentStatus::Draft->value)
+            ->orWhere(fn (Builder $p) => $p->where('status', RecruitmentStatus::Published->value)
+                ->whereDate('closing_date', '>=', $today)));
+    }
+
     /**
      * Released to the public: any post-draft, non-cancelled status whose publish
      * time has arrived. Closed and later announcements stay visible so applicants

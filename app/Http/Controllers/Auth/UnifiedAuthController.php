@@ -15,10 +15,19 @@ use Illuminate\View\View;
 
 final class UnifiedAuthController extends Controller
 {
-    public function show(): View|RedirectResponse
+    public function show(Request $request, MfaSettings $mfaSettings): View|RedirectResponse
     {
         /** @var User|null $user */
         $user = Auth::user();
+
+        // Password entered but 2FA not finished: opening the sign-in page means
+        // "use a different account", so end the half-finished sign-in.
+        if ($user !== null && $mfaSettings->isPending($user, $request)) {
+            AuditLog::record('mfa_sign_in_abandoned', 'auth', (string) $user->id);
+            $this->endSession($request);
+
+            return view('auth.login');
+        }
 
         if ($user !== null) {
             return redirect()->to($this->destinationFor($user));
@@ -43,8 +52,11 @@ final class UnifiedAuthController extends Controller
 
         if (! $user->isActive()) {
             Auth::logout();
+            // Keep the visitor's language after signing out.
+            $locale = app()->getLocale();
             $request->session()->invalidate();
             $request->session()->regenerateToken();
+            $request->session()->put('locale', $locale);
 
             return back()->withErrors(['email' => __('auth.account_inactive')])->onlyInput('email');
         }
@@ -64,22 +76,30 @@ final class UnifiedAuthController extends Controller
             return redirect()->route('mfa.challenge');
         }
 
-        return redirect()->intended($this->destinationFor($user));
+        return app(\App\Support\SafeIntendedRedirect::class)->to($request, $user, $this->destinationFor($user));
     }
 
     public function logout(Request $request): RedirectResponse
     {
+        $this->endSession($request);
+
+        return redirect()->route('home');
+    }
+
+    /** Sign out and start a fresh session, keeping the visitor's language. */
+    private function endSession(Request $request): void
+    {
+        $locale = app()->getLocale();
         Auth::logout();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
-
-        return redirect()->route('home');
+        $request->session()->put('locale', $locale);
     }
 
     private function destinationFor(User $user): string
     {
         if ($user->canAccessAdminArea()) {
-            return route('admin.dashboard');
+            return $user->adminHomeUrl();
         }
 
         if ($user->hasRole('applicant')) {

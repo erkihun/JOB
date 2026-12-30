@@ -186,14 +186,17 @@ class ApplicantAuthController extends Controller
 
         $request->session()->regenerate();
 
-        return redirect()->intended(route('applicant.dashboard'));
+        return app(\App\Support\SafeIntendedRedirect::class)->to($request, Auth::user(), route('applicant.dashboard'));
     }
 
     public function logout(Request $request): RedirectResponse
     {
         Auth::logout();
+        // Keep the visitor's language after signing out.
+        $locale = app()->getLocale();
         $request->session()->invalidate();
         $request->session()->regenerateToken();
+        $request->session()->put('locale', $locale);
 
         return redirect()->route('home');
     }

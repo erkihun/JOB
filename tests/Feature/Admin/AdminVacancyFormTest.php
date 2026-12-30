@@ -94,3 +94,43 @@ test('invalid status and employment type are rejected', function (): void {
         'employment_type' => 'gig',
     ]))->assertSessionHasErrors(['status', 'employment_type']);
 });
+
+test('a vacancy cannot be added to an announcement that has closed', function (string $status, int $closedDaysAgo): void {
+    $closed = RecruitmentAnnouncement::factory()->create([
+        'status' => $status,
+        'opening_date' => today()->subDays(60),
+        'closing_date' => today()->subDays($closedDaysAgo),
+    ]);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.vacancies.store'), vacancyFormPayload(['announcement_id' => $closed->id, 'status' => 'open']))
+        ->assertSessionHasErrors('announcement_id');
+
+    expect(Vacancy::where('announcement_id', $closed->id)->exists())->toBeFalse();
+})->with([
+    'stored as closed' => ['closed', 10],
+    'published but past its deadline' => ['published', 1],
+    'in screening' => ['screening', 10],
+]);
+
+test('the vacancy form only offers announcements that can still take vacancies', function (): void {
+    $open = RecruitmentAnnouncement::factory()->create(['code' => 'ANN-OPEN-1']);
+    RecruitmentAnnouncement::factory()->create([
+        'code' => 'ANN-CLOSED-1', 'status' => 'closed',
+        'opening_date' => today()->subDays(60), 'closing_date' => today()->subDays(10),
+    ]);
+
+    $this->actingAs($this->admin)->get(route('admin.vacancies.create'))
+        ->assertOk()
+        ->assertSee('ANN-OPEN-1')
+        ->assertDontSee('ANN-CLOSED-1');
+});
+
+test('an open vacancy under a closed announcement is listed as closed', function (): void {
+    $announcement = RecruitmentAnnouncement::factory()->create([
+        'status' => 'closed', 'opening_date' => today()->subDays(60), 'closing_date' => today()->subDays(10),
+    ]);
+    $vacancy = Vacancy::factory()->create(['announcement_id' => $announcement->id, 'status' => VacancyStatus::Open]);
+
+    expect($vacancy->fresh()->effectiveStatus())->toBe(VacancyStatus::Closed);
+});

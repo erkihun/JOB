@@ -6,6 +6,7 @@ namespace App\Services\Security;
 
 use App\Models\Setting;
 use App\Models\User;
+use Illuminate\Http\Request;
 
 final class MfaSettings
 {
@@ -102,12 +103,12 @@ final class MfaSettings
         return false;
     }
 
+    /**
+     * A user who turned 2FA on for their own account is always asked for a
+     * code; the global switch only controls whether 2FA is *required*.
+     */
     public function shouldChallenge(User $user): bool
     {
-        if (! $this->enabled()) {
-            return false;
-        }
-
         return $user->hasTwoFactorEnabled() || $this->requiresFor($user);
     }
 
@@ -120,5 +121,13 @@ final class MfaSettings
         }
 
         return filter_var($value, FILTER_VALIDATE_BOOLEAN);
+    }
+
+    /** Password accepted, but the 2FA step for this session is still outstanding. */
+    public function isPending(User $user, Request $request): bool
+    {
+        return $this->shouldChallenge($user)
+            && ! $request->session()->get(config('google2fa.session_var').'.auth_passed')
+            && ! $user->hasRememberedMfaDevice($request);
     }
 }

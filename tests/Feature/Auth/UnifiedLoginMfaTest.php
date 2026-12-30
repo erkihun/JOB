@@ -225,3 +225,127 @@ test('logout invalidates authenticated session', function (): void {
 
     $this->assertGuest();
 });
+
+test('a user who turned 2FA on is asked for a code even when 2FA is not required globally', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+    $admin = User::factory()->superAdmin()->create([
+        'google2fa_secret' => app(\PragmaRX\Google2FA\Google2FA::class)->generateSecretKey(),
+    ]);
+
+    $this->post(route('login'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('mfa.challenge'));
+
+    $this->get(route('admin.dashboard'))->assertRedirect(route('mfa.challenge'));
+});
+
+test('the two-factor page opens even when 2FA is not required globally', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+
+    $this->actingAs(User::factory()->admin()->create())
+        ->get(route('admin.two-factor.show'))
+        ->assertOk();
+});
+
+test('a remembered device is ignored once remembering is switched off', function (): void {
+    setMfaPolicy(['mfa_enabled' => true, 'mfa_remember_device_days' => 0]);
+    $admin = User::factory()->admin()->create([
+        'google2fa_secret' => app(\PragmaRX\Google2FA\Google2FA::class)->generateSecretKey(),
+    ]);
+    $token = 'remembered-token';
+    \Illuminate\Support\Facades\DB::table('mfa_remember_devices')->insert([
+        'id' => (string) \Illuminate\Support\Str::uuid(), 'user_id' => $admin->id,
+        'token_hash' => \Illuminate\Support\Facades\Hash::make($token),
+        'expires_at' => now()->addDays(30), 'created_at' => now(), 'updated_at' => now(),
+    ]);
+
+    $this->withUnencryptedCookie($admin->mfaRememberCookieName(), $token)
+        ->actingAs($admin)
+        ->get(route('admin.dashboard'))
+        ->assertRedirect(route('mfa.challenge'));
+});
+
+test('after sign-in a user is not sent to a page their role cannot open', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+    $admin = User::factory()->superAdmin()->create();
+
+    // Tried the applicant area while signed out, then signed in as super admin.
+    $this->get(route('applicant.dashboard'))->assertRedirect();
+
+    $this->post(route('login'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('admin.dashboard'));
+});
+
+test('after sign-in a user goes back to an allowed page they tried to open', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+    $admin = User::factory()->admin()->create();
+
+    $this->get(route('admin.vacancies.index'))->assertRedirect();
+
+    $this->post(route('login'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('admin.vacancies.index'));
+});
+
+test('a screening officer is not sent back to a settings page they cannot open', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+    $officer = User::factory()->screeningOfficer()->create();
+
+    $this->get(route('admin.settings.index'))->assertRedirect();
+
+    $this->post(route('login'), ['email' => $officer->email, 'password' => 'password'])
+        ->assertRedirect(route('admin.dashboard'));
+});
+
+// ── Way out of the 2FA step, and a cap on wrong codes ─────────────────────
+
+function signInHalfway(): User
+{
+    setMfaPolicy(['mfa_enabled' => false]);
+    $admin = User::factory()->admin()->create([
+        'google2fa_secret' => app(\PragmaRX\Google2FA\Google2FA::class)->generateSecretKey(),
+    ]);
+    test()->post(route('login'), ['email' => $admin->email, 'password' => 'password'])
+        ->assertRedirect(route('mfa.challenge'));
+
+    return $admin;
+}
+
+test('the 2FA screen offers a sign-out that works before the code is entered', function (): void {
+    signInHalfway();
+
+    $this->get(route('mfa.challenge'))->assertOk()->assertSee(__('auth.mfa_sign_out'));
+    $this->post(route('logout'))->assertRedirect(route('home'));
+
+    $this->assertGuest();
+});
+
+test('opening the sign-in page during the 2FA step ends the half-finished sign-in', function (): void {
+    signInHalfway();
+
+    $this->get(route('login'))->assertOk()->assertSee(__('auth.unified_login'));
+
+    $this->assertGuest();
+});
+
+test('the sign-in page still sends a fully signed-in user to their home page', function (): void {
+    setMfaPolicy(['mfa_enabled' => false]);
+    $admin = User::factory()->admin()->create();
+
+    $this->actingAs($admin)->get(route('login'))->assertRedirect(route('admin.dashboard'));
+});
+
+test('five wrong 2FA codes end the sign-in and are logged', function (): void {
+    $admin = signInHalfway();
+
+    foreach (range(1, 4) as $_) {
+        $this->from(route('mfa.challenge'))->post(route('mfa.challenge'), ['one_time_password' => '000000'])
+            ->assertRedirect(route('mfa.challenge'));
+        $this->assertAuthenticatedAs($admin);
+    }
+
+    $this->from(route('mfa.challenge'))->post(route('mfa.challenge'), ['one_time_password' => '000000'])
+        ->assertRedirect(route('login'))
+        ->assertSessionHasErrors(['email' => __('auth.mfa_too_many_attempts')]);
+
+    $this->assertGuest();
+    expect(\App\Models\AuditLog::where('action', 'mfa_locked_out')->where('record_id', (string) $admin->id)->exists())->toBeTrue();
+});

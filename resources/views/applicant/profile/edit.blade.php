@@ -12,7 +12,7 @@
 
     <form method="POST" action="{{ route('applicant.profile.update') }}"
           enctype="multipart/form-data" class="space-y-5"
-          x-data="{ disabilityStatus: '{{ old('disability_status', $applicant->disability_status ? '1' : '0') }}', workYears: {{ (int) old('work_experience_years', $applicant->work_experience_years ?? 0) }} }">
+          x-data="{ disabilityStatus: '{{ old('disability_status', $applicant->disability_status ? '1' : '0') }}', workYears: {{ (int) old('work_experience_years', $applicant->work_experience_years ?? 0) }}, touched: {}, fieldErrors: {}, validateField(name) { this.touched[name] = true; this.fieldErrors[name] = this.$el.validationMessage || ''; } }">
         @csrf
         @method('PUT')
 

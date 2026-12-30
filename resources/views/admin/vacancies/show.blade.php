@@ -22,17 +22,19 @@
     <x-admin.page-header :title="$vacancy->title"
                          :description="collect([$vacancy->code, $announcement?->code])->filter()->implode(' · ')"
                          :crumbs="[['label' => __('menus.recruitment')], ['label' => __('menus.vacancies'), 'url' => route('admin.vacancies.index')], ['label' => $vacancy->code]]">
-        <x-admin.status :status="$vacancy->status" />
-        @if($announcement?->isPublished() && $vacancy->status->value === 'open')
+        <x-admin.status :status="$vacancy->effectiveStatus()" />
+        @if($announcement?->isPublished() && $vacancy->isOpen())
         <a href="{{ route('vacancies.show', $vacancy) }}" target="_blank" rel="noopener" class="btn btn-secondary">{{ __('messages.ann_view_public') }}</a>
         @endif
+        @can('vacancies.update')
         <a href="{{ route('admin.vacancies.edit', $vacancy) }}" class="btn btn-primary">{{ __('messages.edit') }}</a>
+        @endcan
     </x-admin.page-header>
 
     <section class="grid gap-4 sm:grid-cols-2 xl:grid-cols-4" aria-label="{{ __('messages.report_summary') }}">
         <x-admin.stat :label="__('vacancies.applications')" :value="number_format($apps->count())" :href="route('admin.applications.index', ['vacancy_id' => $vacancy->id])" />
         <x-admin.stat :label="__('messages.report_kpi_in_review')" :value="number_format($pending)" :tone="$pending ? 'warn' : 'neutral'"
-                      :hint="$pending ? __('messages.vac_open_queue') : null" :href="$pending ? route('admin.screening.index', ['vacancy_id' => $vacancy->id]) : null" />
+                      :hint="$pending ? __('messages.vac_open_queue') : null" :href="$pending && auth()->user()->can('screening.view') ? route('admin.screening.index', ['vacancy_id' => $vacancy->id]) : null" />
         <x-admin.stat :label="__('dashboard.kpi.passed_screening')" :value="number_format($passed)" tone="good" />
         <x-admin.stat :label="__('messages.vac_application_period')" :value="et_date($announcement?->closing_date, 'M d')"
                       :hint="__('vacancies.opening_date').': '.et_date($announcement?->opening_date, 'M d, Y')" />
@@ -103,7 +105,7 @@
                 @endforeach
             </dl>
             @if($announcement)
-            <a href="{{ route('admin.announcements.edit', $announcement) }}" class="mt-5 block rounded-lg bg-gray-50 px-3 py-2.5 text-sm hover:bg-gray-100">
+            <a href="{{ auth()->user()->can('vacancies.update') ? route('admin.announcements.edit', $announcement) : route('admin.announcements.show', $announcement) }}" class="mt-5 block rounded-lg bg-gray-50 px-3 py-2.5 text-sm hover:bg-gray-100">
                 <span class="block text-[13px] font-semibold text-gray-600">{{ __('menus.announcements') }}</span>
                 <span class="font-semibold text-brand">{{ $announcement->code }}</span>
                 <span class="block text-xs text-gray-600">{{ et_date($announcement->opening_date) }} – {{ et_date($announcement->closing_date) }}</span>

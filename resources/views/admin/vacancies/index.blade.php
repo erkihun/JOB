@@ -6,10 +6,12 @@
 
     <x-admin.page-header :title="__('menus.vacancies')"
                          :description="trans_choice('messages.records_count', $vacancies->total(), ['count' => number_format($vacancies->total())])">
+        @can('vacancies.create')
         <a href="{{ route('admin.vacancies.create') }}" class="btn btn-primary">
             <svg fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24" aria-hidden="true"><path stroke-linecap="round" d="M12 5v14M5 12h14"/></svg>
             {{ __('vacancies.create_vacancy') }}
         </a>
+        @endcan
     </x-admin.page-header>
 
     <form method="GET" class="filter-bar" role="search">
@@ -70,16 +72,20 @@
                         <td class="hidden table-td table-td-muted tabular-nums md:table-cell">
                             {{ $vacancy->announcement?->closing_date ? et_date($vacancy->announcement->closing_date) : '—' }}
                         </td>
-                        <td class="table-td"><x-admin.status :status="$vacancy->status" /></td>
+                        <td class="table-td"><x-admin.status :status="$vacancy->effectiveStatus()" /></td>
                         <td class="hidden table-td text-right tabular-nums sm:table-cell">{{ number_format($vacancy->applications_count) }}</td>
                         <td class="table-td">
                             <div class="table-actions">
+                                @can('vacancies.update')
                                 <a href="{{ route('admin.vacancies.edit', $vacancy) }}" class="btn btn-secondary btn-sm">{{ __('messages.edit') }}</a>
+                                @endcan
+                                @can('vacancies.delete')
                                 <form method="POST" action="{{ route('admin.vacancies.destroy', $vacancy) }}"
                                       onsubmit="return confirm(@js(__('messages.confirm_delete')))">
                                     @csrf @method('DELETE')
                                     <button type="submit" class="btn btn-danger-soft btn-sm">{{ __('messages.delete') }}</button>
                                 </form>
+                                @endcan
                             </div>
                         </td>
                     </tr>
@@ -87,7 +93,9 @@
                     <tr>
                         <td colspan="7">
                             <x-admin.empty :text="__('messages.empty_vacancies_hint')">
+                                @can('vacancies.create')
                                 <a href="{{ route('admin.vacancies.create') }}" class="btn btn-primary">{{ __('vacancies.create_vacancy') }}</a>
+                                @endcan
                             </x-admin.empty>
                         </td>
                     </tr>

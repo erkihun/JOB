@@ -17,7 +17,8 @@ class AdminAuthenticate
         $user = Auth::user();
 
         if (! $user) {
-            return redirect()->route('login');
+            // Remember the page so sign-in can return here (only if the role may open it).
+            return redirect()->guest(route('login'));
         }
 
         if ($user->status !== UserStatus::Active || ! $user->canAccessAdminArea()) {

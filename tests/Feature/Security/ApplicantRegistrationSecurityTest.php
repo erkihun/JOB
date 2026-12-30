@@ -176,6 +176,18 @@ test('html document upload is rejected', function (): void {
         ->assertSessionHasErrors('documents');
 });
 
+test('a disguised html file gives one documents error, not two', function (): void {
+    // A real temp file, so the MIME type is read from the content (fake files report it from the name).
+    $path = tempnam(sys_get_temp_dir(), 'doc');
+    file_put_contents($path, '<!DOCTYPE html><html><head><title>x</title></head><body><script>alert(1)</script></body></html>');
+    $fake = new UploadedFile($path, 'payload.pdf', 'application/pdf', null, true);
+
+    $this->post(route('applicant.register'), secureRegistrationPayload(['documents' => $fake]))
+        ->assertSessionHasErrors('documents');
+
+    expect(session('errors')->get('documents'))->toHaveCount(1);
+});
+
 test('oversized document is rejected', function (): void {
     $data = secureRegistrationPayload([
         'documents' => UploadedFile::fake()->create('big.pdf', 4096, 'application/pdf'),

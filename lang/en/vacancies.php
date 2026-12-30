@@ -9,6 +9,7 @@ return [
     'announcement_dates_hint' => 'Opening and closing dates are managed on the announcement.',
     'save_announcement_first' => 'Save the announcement, then add its vacant positions.',
     'announcement_institution_mismatch' => 'Choose an institution included in the selected announcement.',
+    'announcement_not_accepting' => 'This announcement has closed. New positions can only be added while an announcement is a draft, upcoming or open.',
     'announcement_institutions_in_use' => 'An institution with existing vacancies cannot be removed.',
     'announcement_has_vacancies' => 'An announcement with vacancies cannot be deleted.',
     'not_accepting_applications' => 'This announcement is not currently accepting applications.',

@@ -68,6 +68,7 @@ return [
     'no_next_action' => 'በዚህ ደረጃ ተጨማሪ ተግባር የለም።',
     'days_remaining' => '{0} ዛሬ ይዘጋል|{1} 1 ቀን ቀርቷል|[2,*] :count ቀናት ቀርተዋል',
     'opens_in' => ':date ይከፈታል',
+    'dates_not_set' => 'የመክፈቻና የመዝጊያ ቀን አልተወሰነም',
     'closed_on' => ':date ተዘግቷል',
     'applications_count' => 'ማመልከቻዎች',
     'exam_required' => 'የጽሑፍ ፈተና ደረጃ ያስፈልጋል',

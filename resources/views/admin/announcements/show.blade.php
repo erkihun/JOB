@@ -14,7 +14,9 @@
         @if($published)
         <a href="{{ route('announcements.show', $announcement) }}" target="_blank" rel="noopener" class="btn btn-secondary">{{ __('messages.ann_view_public') }}</a>
         @endif
+        @can('vacancies.update')
         <a href="{{ route('admin.announcements.edit', $announcement) }}" class="btn btn-primary">{{ __('messages.edit') }}</a>
+        @endcan
     </x-admin.page-header>
 
     @include('admin.announcements._lifecycle')

@@ -9,6 +9,7 @@ return [
     'announcement_dates_hint' => 'የመክፈቻ እና የመዝጊያ ቀናት በማስታወቂያው ላይ ይተዳደራሉ።',
     'save_announcement_first' => 'ማስታወቂያውን ያስቀምጡ፣ ከዚያ ክፍት የሥራ መደቦችን ይጨምሩ።',
     'announcement_institution_mismatch' => 'በተመረጠው ማስታወቂያ ውስጥ ያለ ተቋም ይምረጡ።',
+    'announcement_not_accepting' => 'ይህ ማስታወቂያ ተዘግቷል። አዲስ የሥራ መደብ መጨመር የሚቻለው ማስታወቂያው ረቂቅ፣ ገና ያልተከፈተ ወይም ክፍት ሲሆን ብቻ ነው።',
     'announcement_institutions_in_use' => 'ክፍት የሥራ መደቦች ያሉትን ተቋም ማስወገድ አይቻልም።',
     'announcement_has_vacancies' => 'የሥራ መደቦች ያሉትን ማስታወቂያ መሰረዝ አይቻልም።',
     'not_accepting_applications' => 'ይህ ማስታወቂያ በአሁኑ ጊዜ ማመልከቻ አይቀበልም።',

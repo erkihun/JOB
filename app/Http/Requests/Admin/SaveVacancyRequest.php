@@ -68,10 +68,23 @@ class SaveVacancyRequest extends FormRequest
     public function after(): array
     {
         return [function (Validator $validator): void {
-            if ($validator->errors()->isNotEmpty() || ! $this->filled('institution_id')) {
+            if ($validator->errors()->isNotEmpty()) {
                 return;
             }
             $announcement = RecruitmentAnnouncement::find($this->integer('announcement_id'));
+
+            // New positions may only be added while the announcement has not yet
+            // closed; editing a vacancy that already belongs to it stays allowed.
+            $movingIn = $this->route('vacancy')?->announcement_id !== $announcement?->id;
+            if ($movingIn && $announcement !== null && ! $announcement->acceptsNewVacancies()) {
+                $validator->errors()->add('announcement_id', __('vacancies.announcement_not_accepting'));
+
+                return;
+            }
+
+            if (! $this->filled('institution_id')) {
+                return;
+            }
             if (! $announcement?->institutions()->whereKey($this->input('institution_id'))->exists()) {
                 $validator->errors()->add('institution_id', __('vacancies.announcement_institution_mismatch'));
             }

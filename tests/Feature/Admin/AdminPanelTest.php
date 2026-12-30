@@ -15,6 +15,20 @@ use Illuminate\Support\Facades\Storage;
 
 beforeEach(fn () => $this->seed(RolesAndPermissionsSeeder::class));
 
+test('application details display saved or current profile labels', function (bool $snapshot): void {
+    $applicant = Applicant::factory()->create(['gender' => 'female', 'education_level' => 'degree']);
+    $application = Application::factory()->create([
+        'applicant_id' => $applicant->id,
+        'profile_snapshot' => $snapshot ? ['gender' => 'male', 'education_level' => 'masters'] : null,
+        'snapshot_taken_at' => $snapshot ? now() : null,
+    ]);
+
+    $this->actingAs(User::factory()->admin()->create())->get(route('admin.applications.show', $application))
+        ->assertOk()
+        ->assertSeeText(__('statuses.gender.'.($snapshot ? 'male' : 'female')))
+        ->assertSeeText(__('statuses.education_level.'.($snapshot ? 'masters' : 'degree')));
+})->with([false, true]);
+
 test('admin dashboard loads without figma references', function (): void {
     $admin = User::factory()->admin()->create();
 
@@ -25,6 +39,22 @@ test('admin dashboard loads without figma references', function (): void {
         ->assertSee('data-admin-page-frame', false)
         ->assertSee('X-Admin-Navigation', false)
         ->assertDontSee('figma', false);
+});
+
+test('fast application navigation returns the updated page, menu and breadcrumb', function (): void {
+    $application = Application::factory()->create();
+    $this->actingAs(User::factory()->admin()->create());
+    $url = route('admin.applications.show', $application);
+    $full = $this->get($url)->assertOk()->assertSee('id="admin-sidebar"', false);
+    $partial = $this->get($url, ['X-Admin-Navigation' => 'partial'])->assertOk()
+        ->assertSeeText($application->reference_number)
+        ->assertSee('data-admin-page-frame', false)
+        ->assertSee('class="sidebar-nav', false)
+        ->assertSee('data-admin-breadcrumb', false)
+        ->assertDontSee('id="admin-sidebar"', false)
+        ->assertDontSee('function adminShell()', false);
+    expect($partial->baseResponse->getVary())->toContain('X-Admin-Navigation')
+        ->and(strlen($partial->getContent()))->toBeLessThan(strlen($full->getContent()));
 });
 
 test('applicant cannot access admin panel', function (): void {

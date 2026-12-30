@@ -37,7 +37,7 @@
                                 <p class="font-mono text-xs text-gray-600">{{ $vacancy->code }}</p>
                             </td>
                             <td class="table-td table-td-muted hidden md:table-cell">{{ et_date($vacancy->announcement?->closing_date) }}</td>
-                            <td class="table-td"><x-admin.status :status="$vacancy->status" /></td>
+                            <td class="table-td"><x-admin.status :status="$vacancy->effectiveStatus()" /></td>
                             <td class="table-td"><div class="table-actions"><a href="{{ route('admin.vacancies.show', $vacancy) }}" class="btn btn-secondary btn-sm">{{ __('messages.view') }}</a></div></td>
                         </tr>
                         @endforeach

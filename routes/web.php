@@ -205,8 +205,10 @@ Route::prefix('admin')->name('admin.')->group(function () {
 
         Route::resource('hero-sliders', HeroSliderController::class)
             ->except(['show'])
-            ->middleware('permission:settings.view')
-            ->middlewareFor(['create', 'store', 'edit', 'update', 'destroy'], 'permission:settings.view');
+            ->middleware('permission:settings.view|sliders.view')
+            ->middlewareFor(['create', 'store'], 'permission:settings.view|sliders.create')
+            ->middlewareFor(['edit', 'update'], 'permission:settings.view|sliders.update')
+            ->middlewareFor('destroy', 'permission:settings.view|sliders.delete');
 
         Route::resource('applications', AdminApplicationController::class)
             ->only(['index', 'show'])

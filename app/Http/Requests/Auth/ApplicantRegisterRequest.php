@@ -104,6 +104,7 @@ class ApplicantRegisterRequest extends FormRequest
             // ── Documents ────────────────────────────────────────────────
             'profile_photo' => ['prohibited'],
             'documents' => [
+                'bail',
                 'required',
                 'file',
                 "mimes:{$documentMimes}",

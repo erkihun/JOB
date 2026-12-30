@@ -30,7 +30,7 @@ class RequireTwoFactorSetup
             return $next($request);
         }
 
-        if (! $request->routeIs('mfa.*', 'admin.two-factor.*', 'admin.login.two-factor', 'admin.logout', 'applicant.logout')) {
+        if (! $request->routeIs('mfa.*', 'admin.two-factor.*', 'admin.login.two-factor', 'logout', 'admin.logout', 'applicant.logout')) {
             if ($user->hasRememberedMfaDevice($request)) {
                 session()->put(config('google2fa.session_var').'.auth_passed', true);
 

@@ -69,6 +69,7 @@ return [
     'no_next_action' => 'No further action is available at this stage.',
     'days_remaining' => '{0} Closes today|{1} 1 day remaining|[2,*] :count days remaining',
     'opens_in' => 'Opens :date',
+    'dates_not_set' => 'Opening and closing dates not set',
     'closed_on' => 'Closed :date',
     'applications_count' => 'Applications',
     'exam_required' => 'Written exam stage required',

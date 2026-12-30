@@ -32,6 +32,14 @@ class UserController extends Controller
      * Guard role assignment so a non-Super-Admin can never grant a privileged
      * role. Throws a validation error rather than silently dropping the role.
      */
+    /** Roles the signed-in user may hand out (super_admin only by a super admin). */
+    private function assignableRoles()
+    {
+        return Role::whereNotIn('name', ['applicant'])
+            ->when(! auth()->user()->isSuperAdmin(), fn ($q) => $q->whereNotIn('name', self::PRIVILEGED_ROLES))
+            ->get();
+    }
+
     private function guardRoleAssignment(string $role): void
     {
         if (in_array($role, self::PRIVILEGED_ROLES, true) && ! auth()->user()->isSuperAdmin()) {
@@ -70,7 +78,7 @@ class UserController extends Controller
 
     public function create(): View
     {
-        $roles = Role::whereNotIn('name', ['applicant'])->get();
+        $roles = $this->assignableRoles();
         $user = new User;
 
         return view('admin.users.create', compact('roles', 'user'));
@@ -135,7 +143,10 @@ class UserController extends Controller
 
     public function edit(User $user): View
     {
-        $roles = Role::whereNotIn('name', ['applicant'])->get();
+        // Same rule as saving: only a super admin may open a super admin's form.
+        $this->authorize('update', $user);
+
+        $roles = $this->assignableRoles();
 
         return view('admin.users.edit', compact('user', 'roles'));
     }

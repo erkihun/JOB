@@ -41,6 +41,13 @@ class AppServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        // Safety net: a production server must never show debug pages or stack
+        // traces, even if APP_DEBUG=true slips into its .env.
+        if ($this->app->isProduction() && config('app.debug')) {
+            config(['app.debug' => false]);
+            \Illuminate\Support\Facades\Log::warning('APP_DEBUG=true ignored because APP_ENV=production. Set APP_DEBUG=false in .env.');
+        }
+
         $this->applySystemSettings();
         $this->configureRateLimiting();
         Queue::before(function (): void {
@@ -95,6 +102,13 @@ class AppServiceProvider extends ServiceProvider
                 }
             }
         });
+
+        // Mirror the role lists on the schedules / final-results routes so views
+        // only show links the user can actually open.
+        $examInterviewStaff = ['admin', 'hr_manager', 'exam_officer', 'interview_officer'];
+        Gate::define('schedules.access', fn (User $user) => $user->hasAnyRole([...$examInterviewStaff, 'hr_officer']));
+        Gate::define('schedules.manage', fn (User $user) => $user->hasAnyRole($examInterviewStaff));
+        Gate::define('final-results.access', fn (User $user) => $user->hasAnyRole([...$examInterviewStaff, 'hr_officer']));
 
         Gate::policy(User::class, UserPolicy::class);
         Gate::policy(Institution::class, InstitutionPolicy::class);

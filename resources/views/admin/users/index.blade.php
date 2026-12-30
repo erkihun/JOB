@@ -59,7 +59,7 @@
                         <div class="flex items-center gap-3">
                             <x-admin.avatar :name="$user->name" :photo="$user->profile_photo ? asset('storage/'.$user->profile_photo) : null" />
                             <div class="min-w-0">
-                                <a href="{{ route('admin.users.edit', $user) }}" class="block truncate font-semibold text-gray-900 hover:text-brand">
+                                <a @can('update', $user) href="{{ route('admin.users.edit', $user) }}" @endcan class="block truncate font-semibold text-gray-900 hover:text-brand">
                                     {{ $user->name }}@if($user->id === auth()->id())<span class="ml-1.5 text-xs font-medium text-gray-500">({{ __('messages.you') }})</span>@endif
                                 </a>
                                 <p class="truncate text-[13px] text-gray-600">{{ $user->email }}</p>
@@ -85,7 +85,9 @@
                     </td>
                     <td class="table-td">
                         <div class="table-actions">
+                            @can('update', $user)
                             <a href="{{ route('admin.users.edit', $user) }}" class="btn btn-secondary btn-sm">{{ __('messages.edit') }}</a>
+                            @endcan
                             @if($user->id !== auth()->id())
                             <x-admin.row-menu>
                                 <form method="POST" action="{{ route('admin.users.destroy', $user) }}" onsubmit="return confirm(@js(__('messages.confirm_delete')))">

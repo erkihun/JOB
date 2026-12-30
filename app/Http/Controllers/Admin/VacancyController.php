@@ -29,7 +29,7 @@ class VacancyController extends Controller
 
     public function index(Request $request): View
     {
-        $query = Vacancy::with('institution')->withCount('applications')->latest();
+        $query = Vacancy::with(['institution', 'announcement'])->withCount('applications')->latest();
 
         if ($search = $request->query('search')) {
             $query->where(fn ($q) => $q->where('title->en', 'like', "%$search%")
@@ -56,7 +56,7 @@ class VacancyController extends Controller
 
         return view('admin.vacancies.create', [
             'vacancy' => new Vacancy(['announcement_id' => $request->integer('announcement_id') ?: null]),
-            'announcements' => RecruitmentAnnouncement::whereNotNull('opening_date')->whereNotNull('closing_date')->with('institutions')->latest()->get(),
+            'announcements' => RecruitmentAnnouncement::whereNotNull('opening_date')->whereNotNull('closing_date')->acceptingNewVacancies()->with('institutions')->latest()->get(),
             'statuses' => VacancyStatus::cases(),
             'educationLevels' => EducationLevel::cases(),
             'employmentTypes' => EmploymentType::cases(),
@@ -102,7 +102,9 @@ class VacancyController extends Controller
 
         return view('admin.vacancies.edit', [
             'vacancy' => $vacancy,
-            'announcements' => RecruitmentAnnouncement::whereNotNull('opening_date')->whereNotNull('closing_date')->with('institutions')->latest()->get(),
+            'announcements' => RecruitmentAnnouncement::whereNotNull('opening_date')->whereNotNull('closing_date')
+                ->where(fn ($q) => $q->acceptingNewVacancies()->orWhere('id', $vacancy->announcement_id))
+                ->with('institutions')->latest()->get(),
             'statuses' => VacancyStatus::cases(),
             'educationLevels' => EducationLevel::cases(),
             'employmentTypes' => EmploymentType::cases(),

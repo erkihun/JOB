@@ -19,14 +19,16 @@
     $closingLabel = et_date($announcement->closing_date, 'M d, Y');
     $timing = match ($stage) {
         RecruitmentStage::Open => trans_choice('recruitment.days_remaining', $remainingDays ?? 0, ['count' => $remainingDays ?? 0]),
-        RecruitmentStage::Upcoming => __('recruitment.opens_in', ['date' => et_date($announcement->opening_date, 'M d, Y')]),
+        RecruitmentStage::Upcoming => $announcement->opening_date
+            ? __('recruitment.opens_in', ['date' => et_date($announcement->opening_date, 'M d, Y')])
+            : __('recruitment.dates_not_set'),
         RecruitmentStage::Draft => __('recruitment.blocked.draft'),
         default => $announcement->closing_date ? __('recruitment.closed_on', ['date' => $closingLabel]) : '—',
     };
     $blockedText = fn (?string $key) => match ($key) {
         null => null,
         'recruitment.errors.close_before_deadline', 'recruitment.errors.screening_before_close' => $stage === RecruitmentStage::Upcoming
-            ? __('recruitment.blocked.upcoming', ['date' => et_date($announcement->opening_date, 'M d, Y')])
+            ? ($announcement->opening_date ? __('recruitment.blocked.upcoming', ['date' => et_date($announcement->opening_date, 'M d, Y')]) : __('recruitment.dates_not_set'))
             : __('recruitment.blocked.open', ['date' => $closingLabel]),
         default => __($key),
     };
@@ -103,7 +105,7 @@
                 @empty
                 <p class="text-sm text-gray-600">
                     {{ $stage === RecruitmentStage::Open ? __('recruitment.blocked.open', ['date' => $closingLabel])
-                        : ($stage === RecruitmentStage::Upcoming ? __('recruitment.blocked.upcoming', ['date' => et_date($announcement->opening_date, 'M d, Y')])
+                        : ($stage === RecruitmentStage::Upcoming ? ($announcement->opening_date ? __('recruitment.blocked.upcoming', ['date' => et_date($announcement->opening_date, 'M d, Y')]) : __('recruitment.dates_not_set'))
                         : ($stage === RecruitmentStage::Draft ? __('recruitment.blocked.draft') : __('recruitment.no_next_action'))) }}
                 </p>
                 @endforelse

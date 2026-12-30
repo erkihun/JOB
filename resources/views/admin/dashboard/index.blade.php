@@ -13,15 +13,15 @@
                 'n' => $stats['pending_screening'], 'tone' => 'bg-accent-muted text-accent-dark',
                 'title' => __('messages.dash_todo_screening'), 'hint' => __('messages.dash_todo_screening_hint'), 'url' => route('admin.screening.index'),
             ] : null,
-            $attention['closing_soon'] > 0 ? [
+            $attention['closing_soon'] > 0 && $user->can('vacancies.view') ? [
                 'n' => $attention['closing_soon'], 'tone' => 'bg-accent-muted text-accent-dark',
                 'title' => __('messages.dash_todo_closing'), 'hint' => __('messages.dash_todo_closing_hint'), 'url' => route('admin.vacancies.index'),
             ] : null,
-            $attention['sessions_this_week'] > 0 ? [
+            $attention['sessions_this_week'] > 0 && $user->can('schedules.access') ? [
                 'n' => $attention['sessions_this_week'], 'tone' => 'bg-brand-muted text-brand-dark',
                 'title' => __('messages.dash_todo_sessions'), 'hint' => __('messages.dash_todo_sessions_hint'), 'url' => route('admin.schedules.index'),
             ] : null,
-            $attention['draft_announcements'] > 0 ? [
+            $attention['draft_announcements'] > 0 && $user->can('vacancies.view') ? [
                 'n' => $attention['draft_announcements'], 'tone' => 'bg-gray-100 text-gray-700',
                 'title' => __('messages.dash_todo_drafts'), 'hint' => __('messages.dash_todo_drafts_hint'), 'url' => route('admin.announcements.index', ['state' => 'draft']),
             ] : null,
@@ -47,19 +47,19 @@
     <section class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5" aria-label="{{ __('messages.report_summary') }}">
         <x-admin.stat :label="__('dashboard.kpi.open_vacancies')" :value="number_format($stats['open_vacancies'])"
                       :hint="trans_choice('messages.dash_of_total_vacancies', $stats['total_vacancies'], ['count' => number_format($stats['total_vacancies'])])"
-                      :href="route('admin.vacancies.index')" />
+                      :href="$user->can('vacancies.view') ? route('admin.vacancies.index') : null" />
         <x-admin.stat :label="__('dashboard.kpi.total_applicants')" :value="number_format($stats['total_applicants'])"
-                      :hint="__('messages.dash_registered')" :href="route('admin.applicants.index')" />
+                      :hint="__('messages.dash_registered')" :href="$user->can('applications.view') ? route('admin.applicants.index') : null" />
         <x-admin.stat :label="__('dashboard.kpi.total_applications')" :value="number_format($stats['total_applications'])"
                       :hint="trans_choice('messages.dash_from_applicants', $stats['total_applicants'], ['count' => number_format($stats['total_applicants'])])"
-                      :href="route('admin.applications.index')" />
+                      :href="$user->can('applications.view') ? route('admin.applications.index') : null" />
         <x-admin.stat :label="__('dashboard.kpi.pending_screening')" :value="number_format($stats['pending_screening'])"
                       :tone="$stats['pending_screening'] > 0 ? 'warn' : 'good'"
                       :hint="$stats['pending_screening'] > 0 ? __('messages.dash_todo_screening_hint') : __('messages.dash_all_screened')"
-                      :href="route('admin.screening.index')" />
+                      :href="$user->can('screening.view') ? route('admin.screening.index') : null" />
         <x-admin.stat :label="__('dashboard.kpi.selected_applicants')" :value="number_format($stats['selected'])" tone="good"
                       :hint="trans_choice('messages.dash_passed_screening', $stats['passed_screening'], ['count' => number_format($stats['passed_screening'])])"
-                      :href="route('admin.final-results.index')" />
+                      :href="$user->can('final-results.access') ? route('admin.final-results.index') : null" />
     </section>
 
     {{-- ── Attention + pipeline ─────────────────────────────────────────── --}}
@@ -414,8 +414,10 @@
         <div class="card overflow-hidden">
             <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h2 class="card-title">{{ __('dashboard.sections.upcoming_schedules') }}</h2>
+                @can('schedules.access')
                 <a href="{{ route('admin.schedules.index') }}"
                    class="link-action">{{ __('dashboard.actions.view_all') }} →</a>
+                @endcan
             </div>
             @if($upcomingSchedules->isEmpty())
             <p class="px-5 py-8 text-center text-sm text-gray-600">{{ __('dashboard.empty.no_schedules') }}</p>
@@ -451,8 +453,10 @@
         <div class="card overflow-hidden">
             <div class="flex items-center justify-between border-b border-gray-100 px-5 py-4">
                 <h2 class="card-title">{{ __('dashboard.sections.recent_applications') }}</h2>
+                @can('applications.view')
                 <a href="{{ route('admin.applications.index') }}"
                    class="link-action">{{ __('dashboard.actions.view_all') }} →</a>
+                @endcan
             </div>
             @if($recentApplications->isEmpty())
             <p class="px-5 py-8 text-center text-sm text-gray-600">{{ __('dashboard.empty.no_applications') }}</p>
