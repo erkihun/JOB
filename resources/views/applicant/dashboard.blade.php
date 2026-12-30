@@ -30,7 +30,7 @@
         $upcoming !== null => [
             'eyebrow' => __('applicant.next_step'),
             'title'   => $upcoming->schedule->type->getLabel().' — '.$title($upcoming->schedule->vacancy),
-            'text'    => collect([et_date($upcoming->schedule->date, 'l'), $upcoming->schedule->start_time, $upcoming->schedule->venue])->filter()->implode(' · '),
+            'text'    => collect([et_date($upcoming->schedule->date, 'l'), et_time($upcoming->schedule->start_time, $upcoming->schedule->end_time), $upcoming->schedule->venue])->filter()->implode(' · '),
             'url'     => route('applicant.applications.show', $upcoming->application),
             'cta'     => __('applicant.view_details'),
             'date'    => $upcoming->schedule->date,

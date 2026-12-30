@@ -27,6 +27,42 @@ if (! function_exists('et_date')) {
     }
 }
 
+if (! function_exists('et_time')) {
+    /**
+     * A session's wall-clock time on the 12-hour Ethiopian clock, which starts at
+     * 6:00 in the morning (09:00 is 3:00). Pass an end time for a range.
+     * - am → "ከጠዋቱ 3:00 – 5:00 ሰዓት"
+     * - en → "9:00 AM – 11:00 AM (3:00 – 5:00 Ethiopian time)", as "3:00" alone would mislead
+     */
+    function et_time(?string $start, ?string $end = null, ?string $locale = null): string
+    {
+        if (! preg_match('/^(\d{1,2}):(\d{2})/', (string) $start, $from) || (int) $from[1] > 23) {
+            return (string) $start;
+        }
+        $to = preg_match('/^(\d{1,2}):(\d{2})/', (string) $end, $match) && (int) $match[1] < 24 ? $match : null;
+        $locale ??= app()->getLocale();
+
+        $ethiopian = fn (array $time): string => ((((int) $time[1] + 5) % 12) + 1).':'.$time[2];
+
+        if ($locale !== 'am') {
+            $western = fn (array $time): string => ((((int) $time[1] + 11) % 12) + 1).':'.$time[2].((int) $time[1] < 12 ? ' AM' : ' PM');
+
+            return $western($from).($to ? ' – '.$western($to) : '')
+                .' ('.$ethiopian($from).($to ? ' – '.$ethiopian($to) : '').' '.__('messages.et_clock.name', [], $locale).')';
+        }
+
+        $period = fn (array $time): string => __('messages.et_clock.'.match (intdiv((int) $time[1], 6)) {
+            0 => 'night', 1 => 'morning', 2 => 'day', default => 'evening',
+        }, [], $locale);
+        $range = $period($from).' '.$ethiopian($from);
+        if ($to) {
+            $range .= ' – '.($period($to) === $period($from) ? '' : $period($to).' ').$ethiopian($to);
+        }
+
+        return $range.' '.__('messages.et_clock.name', [], $locale);
+    }
+}
+
 if (! function_exists('et_diff_for_humans')) {
     /**
      * Return a locale-aware relative time string.

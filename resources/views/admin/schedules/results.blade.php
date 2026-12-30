@@ -17,7 +17,7 @@
 @endphp
 <div class="space-y-6">
     <x-admin.page-header :title="$schedule->title"
-                         :description="$schedule->type->getLabel().' · '.et_date($schedule->date).' · '.$schedule->start_time.' · '.$schedule->venue"
+                         :description="$schedule->type->getLabel().' · '.et_date($schedule->date).' · '.et_time($schedule->start_time, $schedule->end_time).' · '.$schedule->venue"
                          :crumbs="[['label' => __('menus.exams_interviews')], ['label' => __('menus.exam_interview_scores'), 'url' => route('admin.schedule-results.index')], ['label' => __('messages.record_results')]]">
         <x-admin.status :tone="$typeTone" :label="$schedule->type->getLabel()" />
         <a href="{{ route('admin.schedules.edit', $schedule) }}" class="btn btn-secondary">{{ __('messages.edit') }}</a>

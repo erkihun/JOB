@@ -106,7 +106,7 @@
                 <div class="min-w-0">
                     <h2 id="session-{{ $group }}" class="card-title">{{ $first->title }}</h2>
                     <p class="card-description">
-                        {{ et_date($first->date) }} · {{ substr((string) $first->start_time, 0, 5) }}@if($first->end_time) – {{ substr((string) $first->end_time, 0, 5) }}@endif · {{ $first->venue }}
+                        {{ et_date($first->date) }} · {{ et_time($first->start_time, $first->end_time) }} · {{ $first->venue }}
                     </p>
                     @unless($first->starts_at?->isFuture())
                     <p class="mt-1 text-[13px] font-semibold text-amber-800">{{ __('messages.bulk_invite_passed') }}</p>

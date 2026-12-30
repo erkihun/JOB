@@ -131,9 +131,9 @@
                         @php $s = $entry->schedule; @endphp
                         <li>
                             <a @if($entry->url) href="{{ $entry->url }}" @endif
-                               title="{{ $s->title }} · {{ $entry->vacancies }} · {{ $s->venue }}"
+                               title="{{ et_time($s->start_time, $s->end_time) }} · {{ $s->title }} · {{ $entry->vacancies }} · {{ $s->venue }}"
                                class="block truncate rounded border-l-4 px-1.5 py-1 text-xs font-medium hover:brightness-95 {{ $typeStyles[$s->type->value][1] ?? '' }}">
-                                <span class="font-semibold tabular-nums">{{ substr((string) $s->start_time, 0, 5) }}</span> {{ $s->title }}
+                                <span class="block font-semibold tabular-nums" style="white-space: normal">{{ et_time($s->start_time) }}</span> {{ $s->title }}
                                 @if($entry->positions > 1)<span class="block truncate font-normal">{{ trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) }}</span>@endif
                             </a>
                         </li>
@@ -162,7 +162,7 @@
                     <li>
                         <a @if($entry->url) href="{{ $entry->url }}" @endif
                            class="block rounded border-l-4 px-2.5 py-1.5 text-sm {{ $typeStyles[$s->type->value][1] ?? '' }}">
-                            <span class="font-semibold">{{ substr((string) $s->start_time, 0, 5) }} · {{ $s->title }}</span>
+                            <span class="font-semibold">{{ et_time($s->start_time) }} · {{ $s->title }}</span>
                             <span class="block truncate text-xs opacity-80">{{ $entry->positions > 1 ? trans_choice('messages.positions_count', $entry->positions, ['count' => $entry->positions]) : $entry->vacancies }} · {{ $s->venue }}</span>
                         </a>
                     </li>
@@ -198,7 +198,7 @@
                         <td class="table-td table-td-muted hidden sm:table-cell">{{ $schedule->vacancy?->title }}</td>
                         <td class="table-td tabular-nums">
                             {{ et_date($schedule->date) }}
-                            <span class="block text-[13px] text-gray-600">{{ substr((string) $schedule->start_time, 0, 5) }}@if($schedule->end_time) – {{ substr((string) $schedule->end_time, 0, 5) }}@endif</span>
+                            <span class="block text-[13px] text-gray-600">{{ et_time($schedule->start_time, $schedule->end_time) }}</span>
                         </td>
                         <td class="table-td table-td-muted hidden md:table-cell">{{ $schedule->venue ?? '—' }}</td>
                         <td class="table-td">

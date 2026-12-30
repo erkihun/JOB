@@ -14,6 +14,7 @@ use App\Http\Controllers\Controller;
 use App\Http\Requests\Screening\ChangeScreeningDecisionRequest;
 use App\Http\Requests\Screening\StoreScreeningReviewRequest;
 use App\Models\Application;
+use App\Models\ExamInterviewSchedule;
 use App\Models\User;
 use App\Models\Vacancy;
 use App\Services\Eligibility\EligibilityProfile;
@@ -61,6 +62,7 @@ class ScreeningController extends Controller
             pageTitle: __('menus.passed_applicants'),
             emptyText: __('messages.no_records'),
             resetRoute: route('admin.screening.passed'),
+            withSchedules: true,
         );
     }
 
@@ -274,6 +276,7 @@ class ScreeningController extends Controller
         string $pageTitle,
         string $emptyText,
         string $resetRoute,
+        bool $withSchedules = false,
     ): View {
         $canViewSensitive = auth()->user()?->hasPermissionTo('applications.view-sensitive') ?? false;
 
@@ -295,6 +298,19 @@ class ScreeningController extends Controller
         $applications = $query->paginate(20)->withQueryString();
         $vacancies = Vacancy::orderBy('title->en')->get(['id', 'title', 'code']);
 
+        // Passed list: each person's own sessions, or what their position has coming up.
+        $upcomingSessions = collect();
+        $calledElsewhere = [];
+        if ($withSchedules) {
+            $applications->load('examInterviewApplicants.schedule');
+            $upcomingSessions = ExamInterviewSchedule::query()
+                ->whereIn('vacancy_id', $applications->pluck('vacancy_id')->unique())
+                ->where('starts_at', '>', now())->orderBy('starts_at')
+                ->get()->unique('vacancy_id')->keyBy('vacancy_id');
+            $calledElsewhere = Application::query()->whereKey($applications->pluck('id'))
+                ->calledForAnotherPosition()->pluck('id')->all();
+        }
+
         return view('admin.screening.index', compact(
             'applications',
             'vacancies',
@@ -302,6 +318,8 @@ class ScreeningController extends Controller
             'pageTitle',
             'emptyText',
             'resetRoute',
+            'upcomingSessions',
+            'calledElsewhere',
         ));
     }
 }

@@ -280,6 +280,12 @@ return [
     'applicants_repeated_hint' => 'People who applied more than once to the same institution within one announcement, with each of their applications.',
     'bulk_invite_multi' => 'Passed for several positions',
     'bulk_invite_single' => '{1} :count application was left out because its applicant was called for another position. One person is called for one position only.|[2,*] :count applications were left out because their applicants were called for another position. One person is called for one position only.',
+    // Ethiopian 12-hour clock (et_time)
+    'et_clock' => ['name' => 'Ethiopian time', 'night' => 'night', 'morning' => 'morning', 'day' => 'afternoon', 'evening' => 'evening'],
+    'exam_schedule' => 'Exam schedule',
+    'exam_not_called' => 'Not called yet',
+    'exam_called_elsewhere' => 'Called for another position',
+    'exam_not_scheduled' => 'Not scheduled yet',
     'bulk_invite_passed' => 'This session has already started.',
     'positions_count' => '{1} :count position|[2,*] :count positions',
     'view_mode' => 'View',

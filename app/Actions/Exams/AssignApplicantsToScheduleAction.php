@@ -107,7 +107,7 @@ class AssignApplicantsToScheduleAction
                     : NotificationType::InterviewInvitation,
                 placeholders: [
                     'date' => $schedule->date?->format('Y-m-d') ?? '',
-                    'time' => $schedule->start_time,
+                    'time' => (string) $schedule->start_time, // shown on the Ethiopian clock in the message
                     'venue' => $schedule->venue,
                     'instructions' => $schedule->instruction ?? '',
                 ],

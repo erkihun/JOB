@@ -5,6 +5,7 @@ declare(strict_types=1);
 use App\Actions\Exams\AssignApplicantsToScheduleAction;
 use App\Enums\ApplicationStatus;
 use App\Enums\ExamInterviewType;
+use App\Enums\NotificationType;
 use App\Models\Applicant;
 use App\Models\ApplicantNotification;
 use App\Models\ExamInterviewApplicant;
@@ -296,4 +297,30 @@ test('creating one session for several positions continues to the combined invit
     ])->assertSessionHasNoErrors();
 
     expect($response->headers->get('Location'))->toContain('bulk-invite?session=');
+});
+
+test('the passed list shows each person their exam schedule on the Ethiopian clock', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $b = siblingVacancy($a);
+    $unscheduled = siblingVacancy($a);
+    $both = Applicant::factory()->create();
+    $called = lifecycleApplication($a, ApplicationStatus::PassedScreening, $both);
+    lifecycleApplication($b, ApplicationStatus::PassedScreening, $both);
+    [$exam] = jointSession([$a]);
+    $page = fn (Vacancy $vacancy) => $this->actingAs($this->admin)
+        ->get(route('admin.screening.passed', ['vacancy_id' => $vacancy->id]))->assertOk();
+
+    // Scheduled but not called yet: the position's session is shown as such.
+    $page($a)->assertSee('Hall A')->assertSee(et_time('09:00', '11:00'))->assertSee(__('messages.exam_not_called'));
+
+    app(AssignApplicantsToScheduleAction::class)->handle($exam, [$called]);
+    $page($a)->assertSee('Hall A')->assertDontSee(__('messages.exam_not_called'));
+    $page($b)->assertSee(__('messages.exam_called_elsewhere'))->assertDontSee('Hall A');
+
+    lifecycleApplication($unscheduled, ApplicationStatus::PassedScreening);
+    $page($unscheduled)->assertSee(__('messages.exam_not_scheduled'));
+
+    // The invitation the applicant receives uses the same clock.
+    expect(ApplicantNotification::where('type', NotificationType::ExamInvitation->value)->sole()->message)->toContain('3:00');
+    $this->actingAs($this->admin)->get(route('admin.screening.failed'))->assertOk()->assertDontSee(__('messages.exam_schedule'));
 });

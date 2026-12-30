@@ -112,7 +112,7 @@
                 <p class="text-[13px] font-extrabold uppercase tracking-wider text-brand-muted">{{ __('applicant.your_session', ['type' => $s->type->getLabel()]) }}</p>
                 <h2 id="session-heading" class="mt-2 text-xl font-extrabold">{{ et_date($s->date, 'l, d F Y') }}</h2>
                 <dl class="mt-4 space-y-2 text-sm">
-                    <div class="flex justify-between gap-4"><dt class="text-white/70">{{ __('applicant.time') }}</dt><dd class="font-bold">{{ $s->start_time }}@if($s->end_time) – {{ $s->end_time }}@endif</dd></div>
+                    <div class="flex justify-between gap-4"><dt class="text-white/70">{{ __('applicant.time') }}</dt><dd class="text-right font-bold">{{ et_time($s->start_time, $s->end_time) }}</dd></div>
                     <div class="flex justify-between gap-4"><dt class="text-white/70">{{ __('applicant.venue') }}</dt><dd class="text-right font-bold">{{ $s->venue }}</dd></div>
                 </dl>
                 @if($s->instruction)

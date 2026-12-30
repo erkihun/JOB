@@ -280,6 +280,12 @@ return [
     'applicants_repeated_hint' => 'በአንድ ማስታወቂያ ውስጥ ለአንድ ተቋም ከአንድ ጊዜ በላይ ያመለከቱ ሰዎች፣ ከእያንዳንዱ ማመልከቻቸው ጋር።',
     'bulk_invite_multi' => 'በብዙ መደቦች ያለፈ',
     'bulk_invite_single' => '{1} አመልካቹ ለሌላ የሥራ መደብ ስለተጠራ :count ማመልከቻ ታልፏል። አንድ ሰው የሚጠራው ለአንድ መደብ ብቻ ነው።|[2,*] አመልካቾቹ ለሌላ የሥራ መደብ ስለተጠሩ :count ማመልከቻዎች ታልፈዋል። አንድ ሰው የሚጠራው ለአንድ መደብ ብቻ ነው።',
+    // Ethiopian 12-hour clock (et_time)
+    'et_clock' => ['name' => 'ሰዓት', 'night' => 'ከሌሊቱ', 'morning' => 'ከጠዋቱ', 'day' => 'ከቀኑ', 'evening' => 'ከምሽቱ'],
+    'exam_schedule' => 'የፈተና መርሐ ግብር',
+    'exam_not_called' => 'ገና አልተጠራም',
+    'exam_called_elsewhere' => 'ለሌላ መደብ ተጠርቷል',
+    'exam_not_scheduled' => 'መርሐ ግብር አልወጣም',
     'bulk_invite_passed' => 'ይህ መርሐ ግብር ጊዜው ደርሷል ወይም አልፏል።',
     'positions_count' => '{1} :count የሥራ መደብ|[2,*] :count የሥራ መደቦች',
     'view_mode' => 'እይታ',

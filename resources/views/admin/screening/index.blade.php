@@ -60,6 +60,7 @@
                 <tr>
                     <th class="table-th">{{ __('messages.applicant') }}</th>
                     <th class="table-th hidden md:table-cell">{{ __('menus.vacancies') }}</th>
+                    @if($isPassed)<th class="table-th">{{ __('messages.exam_schedule') }}</th>@endif
                     <th class="table-th hidden lg:table-cell">{{ __('fields.education_level') }}</th>
                     <th class="table-th hidden xl:table-cell">{{ __('messages.vacancy_qualification') }}</th>
                     <th class="table-th">{{ __('vacancies.status') }}</th>
@@ -88,6 +89,29 @@
                         <p class="text-gray-900">{{ $app->vacancy?->title ?? '—' }}</p>
                         <p class="font-mono text-[13px] text-gray-600">{{ $app->vacancy?->code }}</p>
                     </td>
+                    @if($isPassed)
+                    <td class="table-td">
+                        @php
+                            $sessions = $app->examInterviewApplicants->pluck('schedule')->filter()->sortBy('starts_at');
+                            $waiting = $sessions->isEmpty() && $app->status === \App\Enums\ApplicationStatus::PassedScreening;
+                            $elsewhere = $waiting && in_array($app->id, $calledElsewhere, true);
+                            $shown = $waiting && ! $elsewhere ? collect([$upcomingSessions->get($app->vacancy_id)])->filter() : $sessions;
+                        @endphp
+                        @foreach($shown as $session)
+                        <div class="{{ $loop->first ? '' : 'mt-2' }}">
+                            <p class="font-semibold text-gray-900">{{ $session->type->getLabel() }} · {{ et_date($session->date) }}</p>
+                            <p class="text-[13px] text-gray-600">{{ et_time($session->start_time, $session->end_time) }} · {{ $session->venue }}</p>
+                        </div>
+                        @endforeach
+                        @if($elsewhere)
+                        <span class="badge badge-gray">{{ __('messages.exam_called_elsewhere') }}</span>
+                        @elseif($waiting)
+                        <span class="{{ $shown->isEmpty() ? 'badge badge-gray' : 'badge-warning' }}">{{ $shown->isEmpty() ? __('messages.exam_not_scheduled') : __('messages.exam_not_called') }}</span>
+                        @elseif($shown->isEmpty())
+                        —
+                        @endif
+                    </td>
+                    @endif
                     <td class="table-td table-td-muted hidden lg:table-cell">
                         {{ $app->applicant?->education_level?->getLabel() ?? '—' }}
                         @if($app->applicant?->field_of_study)<p class="text-[13px]">{{ $app->applicant->field_of_study }}</p>@endif
@@ -102,7 +126,7 @@
                     </td>
                 </tr>
                 @empty
-                <tr><td colspan="6"><x-admin.empty :title="$emptyText" :text="$filtersActive ? __('messages.empty_filtered') : ($isQueue ? __('messages.scr_queue_empty_hint') : null)" /></td></tr>
+                <tr><td colspan="{{ $isPassed ? 7 : 6 }}"><x-admin.empty :title="$emptyText" :text="$filtersActive ? __('messages.empty_filtered') : ($isQueue ? __('messages.scr_queue_empty_hint') : null)" /></td></tr>
                 @endforelse
             </tbody>
         </table>

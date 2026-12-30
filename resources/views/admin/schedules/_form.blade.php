@@ -61,6 +61,14 @@
             if (mins <= 0) return '';
             return (mins >= 60 ? Math.floor(mins / 60) + 'h ' : '') + (mins % 60 ? (mins % 60) + 'm' : '').trim();
         },
+        // Same wording as et_time(): what applicants will read for the chosen time.
+        clock: @js(__('messages.et_clock')),
+        ethiopian(value, withPeriod = true) {
+            if (!/^\d{2}:\d{2}/.test(value || '')) return '';
+            const hour = Number(value.slice(0, 2));
+            const period = [this.clock.night, this.clock.morning, this.clock.day, this.clock.evening][Math.floor(hour / 6)];
+            return (withPeriod ? period + ' ' : '') + ((hour + 5) % 12 + 1) + value.slice(2, 5) + ' ' + this.clock.name;
+        },
         get endBeforeStart() { return this.start && this.end && this.end <= this.start; },
         // Ethiopian date picker writes a hidden input; pick its value up too.
         syncDate(e) {
@@ -188,6 +196,7 @@
                     <label for="start_time" class="form-label">{{ __('messages.start_time') }} <span class="form-required">*</span></label>
                     <input type="time" id="start_time" name="start_time" x-model="start"
                            class="form-input @error('start_time') form-input-error @enderror">
+                    <p class="form-hint" x-show="start" x-cloak aria-live="polite"><strong x-text="ethiopian(start)"></strong></p>
                     @error('start_time')<p class="form-error">{{ $message }}</p>@enderror
                 </div>
                 <div>
@@ -195,6 +204,7 @@
                     <input type="time" id="end_time" name="end_time" x-model="end"
                            :class="endBeforeStart ? 'form-input-error' : ''"
                            class="form-input @error('end_time') form-input-error @enderror">
+                    <p class="form-hint" x-show="end" x-cloak aria-live="polite"><strong x-text="ethiopian(end)"></strong></p>
                     <p class="form-hint" x-show="duration && !endBeforeStart" x-cloak>{{ __('messages.duration') }}: <strong x-text="duration"></strong></p>
                     <p class="form-error" x-show="endBeforeStart" x-cloak>{{ __('messages.end_after_start') }}</p>
                     @error('end_time')<p class="form-error">{{ $message }}</p>@enderror
@@ -240,7 +250,7 @@
                     <dl class="mt-4 space-y-2.5 text-sm">
                         @foreach([
                             ['M8 7V3m8 4V3m-9 8h10M5 21h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v12a2 2 0 002 2z', __('dashboard.table.date'), 'dateLabel'],
-                            ['M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', __('dashboard.table.time'), "(start || notSet) + (end && !endBeforeStart ? ' – ' + end : '')"],
+                            ['M12 8v4l3 3m6-3a9 9 0 11-18 0 9 9 0 0118 0z', __('dashboard.table.time'), "start && end && !endBeforeStart ? ethiopian(start).replace(' ' + clock.name, '') + ' – ' + ethiopian(end) : (ethiopian(start) || notSet)"],
                             ['M17.657 16.657L13.414 20.9a1.998 1.998 0 01-2.827 0l-4.244-4.243a8 8 0 1111.314 0zM15 11a3 3 0 11-6 0 3 3 0 016 0z', __('dashboard.table.venue'), 'venue || notSet'],
                         ] as [$icon, $label, $expr])
                         <div class="flex gap-2.5">

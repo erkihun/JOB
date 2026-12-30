@@ -42,6 +42,10 @@ class SendApplicantNotificationAction
             ?? app()->getLocale()
             ?? (string) config('app.locale', 'en');
 
+        if (filled($placeholders['time'] ?? null)) {
+            $placeholders['time'] = et_time((string) $placeholders['time'], locale: $locale);
+        }
+
         $rendered = $this->renderer->handle($type, $placeholders, $locale);
 
         $notification = ApplicantNotification::create([

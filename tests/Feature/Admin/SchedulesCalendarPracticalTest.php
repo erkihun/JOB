@@ -82,7 +82,7 @@ test('schedules page shows a month calendar with scheduled sessions', function (
         ->assertOk()
         ->assertSee(__('messages.calendar'))
         ->assertSee('Calendar exam')
-        ->assertSee('10:30');
+        ->assertSee(et_time('10:30'));
 
     // List view still works
     $this->actingAs($this->admin)->get(route('admin.schedules.index', ['view' => 'list']))

@@ -432,7 +432,7 @@
                     <div class="min-w-0 flex-1">
                         <p class="truncate text-sm font-medium text-gray-800">{{ $schedule->title }}</p>
                         <p class="truncate text-xs text-gray-600">
-                            {{ $schedule->start_time }}
+                            {{ et_time($schedule->start_time) }}
                             @if($schedule->venue) · {{ $schedule->venue }} @endif
                             @if($schedule->vacancy) · {{ $schedule->vacancy->title }} @endif
                         </p>

@@ -29,7 +29,7 @@
                     <td class="table-td font-semibold text-gray-900">{{ $schedule->title }}</td>
                     <td class="table-td"><x-admin.status :tone="$typeTone[$schedule->type->value] ?? 'gray'" :label="$schedule->type->getLabel()" /></td>
                     <td class="table-td table-td-muted hidden md:table-cell">{{ $schedule->vacancy?->title }}</td>
-                    <td class="table-td tabular-nums text-gray-800">{{ et_date($schedule->date) }} <span class="text-gray-600">· {{ $schedule->start_time }}</span></td>
+                    <td class="table-td tabular-nums text-gray-800">{{ et_date($schedule->date) }} <span class="text-gray-600">· {{ et_time($schedule->start_time, $schedule->end_time) }}</span></td>
                     <td class="table-td text-right tabular-nums">{{ $schedule->assigned_applicants_count }}</td>
                     <td class="table-td"><div class="table-actions"><a href="{{ route('admin.schedules.results', $schedule) }}" class="btn btn-primary btn-sm">{{ __('messages.record_results') }}</a></div></td>
                 </tr>
