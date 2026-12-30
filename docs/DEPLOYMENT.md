@@ -141,6 +141,13 @@ php artisan filament:cache-components
 
 ## 6. Queue Worker
 
+Password reset codes are sent immediately, but **every applicant notification (screening, exam and interview
+invitations, results, deadline extensions) is queued**. If nothing works the queue they stay `pending` in
+`applicant_notifications` and no email leaves the server. The scheduler (section 7) works the queue once a
+minute, which is enough for a small site; a permanent worker delivers faster and is recommended under load.
+
+Check the queue with `php artisan queue:monitor default` (waiting jobs) and `php artisan queue:failed`.
+
 Using Supervisor (recommended):
 
 ```ini
@@ -200,11 +207,12 @@ Add to crontab (`crontab -e` as www-data or root):
 * * * * * cd /var/www/jobs && php artisan schedule:run >> /dev/null 2>&1
 ```
 
-Scheduled tasks (`routes/console.php`, all `withoutOverlapping()->onOneServer()`):
+Scheduled tasks (`routes/console.php`, all `withoutOverlapping()`):
 
 | Command | Frequency | Purpose |
 | --- | --- | --- |
 | `backups:dispatch-due` | every minute | queues database/document backups whose configured slot has come (each slot once) |
+| `queue:work --stop-when-empty` | every minute | sends queued applicant emails and runs queued backups when no permanent worker does |
 | `recruitment:sync-statuses` | every 15 minutes | records recruitment announcements opening/closing |
 
 `onOneServer()` needs a cache store that supports locks (database, redis or memcached).

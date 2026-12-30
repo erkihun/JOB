@@ -2,6 +2,7 @@
 
 declare(strict_types=1);
 
+use App\Actions\Notifications\SendApplicantNotificationAction;
 use App\Enums\NotificationType;
 use App\Jobs\SendApplicantNotificationJob;
 use App\Models\Applicant;
@@ -10,9 +11,14 @@ use App\Models\AuditLog;
 use App\Models\Setting;
 use App\Models\User;
 use Database\Seeders\RolesAndPermissionsSeeder;
+use Illuminate\Console\Scheduling\Schedule;
+use Illuminate\Mail\Events\MessageSent;
 use Illuminate\Mail\Transport\ArrayTransport;
+use Illuminate\Support\Facades\Artisan;
 use Illuminate\Support\Facades\Crypt;
+use Illuminate\Support\Facades\Event;
 use Illuminate\Support\Facades\Mail;
+use Illuminate\Support\Str;
 use Symfony\Component\Mailer\Exception\TransportException;
 
 beforeEach(function (): void {
@@ -93,6 +99,30 @@ test('staff without settings permissions cannot test or change mail delivery', f
     $this->actingAs(User::factory()->screeningOfficer()->create());
     $this->post(route('admin.settings.mail.test'))->assertForbidden();
     $this->put(route('admin.settings.update'), ['mail' => $this->profile])->assertForbidden();
+});
+
+test('screening and exam emails wait in the queue until the scheduled queue run delivers them', function (): void {
+    config(['queue.default' => 'database']);
+    $recipient = User::factory()->asApplicant()->create();
+    $applicant = Applicant::factory()->create(['user_id' => $recipient->id, 'email' => $recipient->email]);
+    // The mailer is rebuilt before every job, so count sent messages by event.
+    $sent = [];
+    Event::listen(MessageSent::class, function (MessageSent $event) use (&$sent): void {
+        $sent[] = $event->message->getTo()[0]->getAddress();
+    });
+
+    foreach ([NotificationType::ScreeningPassed, NotificationType::ExamInvitation] as $type) {
+        app(SendApplicantNotificationAction::class)->handle($applicant, $type, channel: 'email');
+    }
+    expect(ApplicantNotification::where('status', 'pending')->count())->toBe(2)->and($sent)->toBe([]);
+
+    // Run exactly what the scheduler runs.
+    $event = collect(app(Schedule::class)->events())->first(fn ($event) => $event->description === 'queue-work');
+    expect($event?->expression)->toBe('* * * * *');
+    Artisan::call(Str::of($event->command)->after('artisan')->ltrim('"\' ')->toString());
+
+    expect(ApplicantNotification::where('status', 'sent')->count())->toBe(2)
+        ->and($sent)->toBe([$recipient->email, $recipient->email]);
 });
 
 test('queued email retries use updated settings and preserve a single inbox notification', function (): void {
