@@ -30,10 +30,11 @@
     $dayNumber = fn ($day) => ltrim(et_date($day, 'd'), '0');
     $monthTotal = $calendarSchedules->filter(fn ($items, $date) => $isInMonth($date))->flatten()->count();
 @endphp
-<div class="space-y-5">
+<div class="space-y-5" x-data="{}">
 
     <x-admin.page-header :title="__('menus.schedules')" :description="__('messages.schedules_intro')">
         @canany(['exams.assign-applicants', 'interviews.assign-applicants'])
+        <button type="button" class="btn btn-secondary" @click="$refs.emailDialog.showModal()">{{ __('messages.email_called') }}</button>
         <a href="{{ route('admin.schedules.bulk-invite') }}" class="btn btn-secondary">{{ __('messages.bulk_invite') }}</a>
         @endcanany
         @can('schedules.manage')
@@ -238,5 +239,45 @@
         @endif
     </div>
     @endif
+
+    @canany(['exams.assign-applicants', 'interviews.assign-applicants'])
+    @php $calledCounts = $calledSessions->mapWithKeys(fn ($items) => [$items->first()->id => (int) $items->sum('called_count')]); @endphp
+    <dialog x-ref="emailDialog" style="margin: auto" class="w-full max-w-lg rounded-2xl p-0 shadow-2xl backdrop:bg-slate-900/60" aria-labelledby="email-called-title">
+        <form method="POST" action="{{ route('admin.schedules.email-called') }}" class="space-y-4 p-6"
+              x-data="{ counts: @js((object) $calledCounts->all()), chosen: @js($calledCounts->keys()->all()), sending: false,
+                        get people() { return this.chosen.reduce((sum, id) => sum + (this.counts[id] || 0), 0); } }"
+              @submit="sending = true">
+            @csrf
+            <h2 id="email-called-title" class="text-lg font-bold text-gray-900">{{ __('messages.email_called') }}</h2>
+            @if($calledSessions->isEmpty())
+            <p class="text-sm text-gray-700">{{ __('messages.email_called_empty') }}</p>
+            @else
+            <p class="text-sm text-gray-600">{{ __('messages.email_called_intro') }}</p>
+            <ul class="max-h-72 divide-y divide-gray-100 overflow-y-auto rounded-lg border border-gray-200">
+                @foreach($calledSessions as $items)
+                @php $s = $items->first(); @endphp
+                <li>
+                    <label class="flex cursor-pointer items-start gap-3 px-3 py-2.5 text-sm hover:bg-gray-50">
+                        <input type="checkbox" name="session_ids[]" value="{{ $s->id }}" x-model="chosen" class="form-check mt-0.5" checked>
+                        <span class="min-w-0 flex-1">
+                            <span class="block font-semibold text-gray-900">{{ $s->title }}</span>
+                            <span class="block text-[13px] text-gray-600">{{ et_date($s->date) }} · {{ et_time($s->start_time, $s->end_time) }} · {{ $s->venue }}</span>
+                            <span class="block text-[13px] text-gray-600">{{ trans_choice('messages.email_called_people', $calledCounts[$s->id], ['count' => $calledCounts[$s->id]]) }}</span>
+                        </span>
+                    </label>
+                </li>
+                @endforeach
+            </ul>
+            @endif
+            <div class="flex justify-end gap-2 border-t border-gray-100 pt-4">
+                <button type="button" class="btn btn-secondary" @click="$refs.emailDialog.close()">{{ __('messages.cancel') }}</button>
+                @if($calledSessions->isNotEmpty())
+                <button type="submit" class="btn btn-primary" :disabled="people === 0 || sending"
+                        x-text="@js(__('messages.email_called_submit')).replace(':count', people)">{{ __('messages.email_called') }}</button>
+                @endif
+            </div>
+        </form>
+    </dialog>
+    @endcanany
 </div>
 @endsection

@@ -181,7 +181,7 @@ class CreateExamInterviewScheduleAction
             return 0;
         }
 
-        $records = $schedule->assignedApplicants()->where('status', 'invited')
+        $records = $schedule->expectedApplicants()
             ->with(['application.applicant.user', 'application.vacancy'])->get()
             ->filter(fn ($record): bool => $record->application?->applicant !== null);
 

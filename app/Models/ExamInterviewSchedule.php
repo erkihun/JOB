@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\ApplicationStatus;
 use App\Enums\ExamInterviewType;
 use App\Models\Concerns\HasOrderedUuid;
 use Carbon\CarbonImmutable;
@@ -113,5 +114,12 @@ class ExamInterviewSchedule extends Model
     public function assignedApplicants(): HasMany
     {
         return $this->hasMany(ExamInterviewApplicant::class, 'schedule_id');
+    }
+
+    /** People called to this session who are still to come: no result yet and not withdrawn. */
+    public function expectedApplicants(): HasMany
+    {
+        return $this->assignedApplicants()->where('status', 'invited')
+            ->whereHas('application', fn (Builder $q) => $q->where('status', '!=', ApplicationStatus::Withdrawn->value));
     }
 }

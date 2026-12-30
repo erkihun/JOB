@@ -63,7 +63,18 @@ class ScheduleController extends Controller
         $vacancies = Vacancy::orderBy('title->en')->get(['id', 'title', 'code']);
         $types = ExamInterviewType::cases();
 
+        // Upcoming sessions with people already called, for "notify everyone by email".
+        $calledSessions = ExamInterviewSchedule::query()
+            ->whereIn('type', ExamInterviewType::invitableBy($request->user()))
+            ->where('starts_at', '>', now())
+            ->whereHas('expectedApplicants')
+            ->withCount('expectedApplicants as called_count')
+            ->orderBy('starts_at')
+            ->get()
+            ->groupBy(fn (ExamInterviewSchedule $s) => $s->sessionKey());
+
         return view('admin.schedules.index', compact(
+            'calledSessions',
             'schedules', 'vacancies', 'types', 'view', 'month', 'monthEnd', 'gridStart', 'gridEnd', 'calendarSchedules',
         ));
     }
@@ -123,7 +134,7 @@ class ScheduleController extends Controller
 
         // The positions of the same joint session, and how many people each has called.
         $sessionRows = ExamInterviewSchedule::query()->sameSessionAs($schedule)->with('vacancy')
-            ->withCount(['assignedApplicants as invited_count' => fn ($q) => $q->where('status', 'invited')])
+            ->withCount('expectedApplicants as invited_count')
             ->get();
 
         return view('admin.schedules.edit', compact('schedule', 'vacancies', 'types', 'sessionRows'));

@@ -8,7 +8,6 @@ use App\Actions\Exams\BulkInviteApplicantsAction;
 use App\Enums\ExamInterviewType;
 use App\Http\Controllers\Controller;
 use App\Models\ExamInterviewSchedule;
-use App\Models\User;
 use Illuminate\Database\Eloquent\Collection;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -31,7 +30,7 @@ class BulkInvitationController extends Controller
             ->with('vacancy.announcement')
             ->withCount('assignedApplicants')
             ->whereHas('vacancy')
-            ->whereIn('type', $this->invitableTypes($request->user()))
+            ->whereIn('type', ExamInterviewType::invitableBy($request->user()))
             // One joint session (past ones stay viewable), or everything still ahead.
             ->when($session, fn ($q) => $q->sameSessionAs($session), fn ($q) => $q->where('starts_at', '>', now()))
             ->orderBy('starts_at')
@@ -68,7 +67,7 @@ class BulkInvitationController extends Controller
         $schedules = ExamInterviewSchedule::with('vacancy.announcement')
             ->whereIn('id', $data['schedule_ids'])->orderBy('starts_at')->get();
 
-        $allowed = $this->invitableTypes($request->user());
+        $allowed = ExamInterviewType::invitableBy($request->user());
         abort_unless($schedules->every(fn (ExamInterviewSchedule $s) => in_array($s->type->value, $allowed, true)), 403);
 
         // Two sittings of the same stage: we can't guess who belongs in which one.
@@ -111,14 +110,5 @@ class BulkInvitationController extends Controller
             ->filter(fn (int $positions) => $positions > 1)
             ->map(fn () => true)
             ->all();
-    }
-
-    /** @return list<string> */
-    private function invitableTypes(User $user): array
-    {
-        return array_values(array_map(
-            fn (ExamInterviewType $type) => $type->value,
-            array_filter(ExamInterviewType::cases(), fn (ExamInterviewType $type) => $user->can($type->invitePermission())),
-        ));
     }
 }

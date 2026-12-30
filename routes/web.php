@@ -12,6 +12,7 @@ use App\Http\Controllers\Admin\ApplicationController as AdminApplicationControll
 use App\Http\Controllers\Admin\AuditLogController;
 use App\Http\Controllers\Admin\BackupController;
 use App\Http\Controllers\Admin\BulkInvitationController;
+use App\Http\Controllers\Admin\EmailCalledApplicantsController;
 use App\Http\Controllers\Admin\ExamInterviewResultController;
 use App\Http\Controllers\Admin\FinalResultAnnouncementController;
 use App\Http\Controllers\Admin\FinalResultController;
@@ -252,6 +253,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
                 Route::get('/schedules/bulk-invite', 'create')->name('schedules.bulk-invite');
                 Route::post('/schedules/bulk-invite', 'store')->name('schedules.bulk-invite.store');
             });
+
+        // Email the call again to everyone already called to the chosen sessions.
+        Route::post('/schedules/email-called', EmailCalledApplicantsController::class)
+            ->name('schedules.email-called')
+            ->middleware('permission:exams.assign-applicants|interviews.assign-applicants');
 
         Route::resource('schedules', ScheduleController::class)
             ->except(['show'])

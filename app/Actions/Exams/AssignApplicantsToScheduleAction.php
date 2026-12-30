@@ -5,10 +5,8 @@ declare(strict_types=1);
 namespace App\Actions\Exams;
 
 use App\Actions\Audit\LogAuditAction;
-use App\Actions\Notifications\SendApplicantNotificationAction;
 use App\Enums\ApplicationStatus;
 use App\Enums\ExamInterviewType;
-use App\Enums\NotificationType;
 use App\Exceptions\RecruitmentRuleException;
 use App\Models\Applicant;
 use App\Models\Application;
@@ -23,7 +21,7 @@ use Illuminate\Support\Facades\DB;
 class AssignApplicantsToScheduleAction
 {
     public function __construct(
-        private readonly SendApplicantNotificationAction $notifications,
+        private readonly SendScheduleInvitationAction $invitation,
         private readonly LogAuditAction $auditLogger,
         private readonly RecruitmentTimelineService $timeline,
         private readonly RecruitmentStateMachine $stateMachine,
@@ -98,22 +96,7 @@ class AssignApplicantsToScheduleAction
 
         // Invitations go out only once every assignment is committed.
         foreach ($assigned as $record) {
-            $application = $record->application;
-
-            $this->notifications->handle(
-                applicant: $application->applicant,
-                type: $schedule->type->isExamLike()
-                    ? NotificationType::ExamInvitation
-                    : NotificationType::InterviewInvitation,
-                placeholders: [
-                    'date' => $schedule->date?->format('Y-m-d') ?? '',
-                    'time' => (string) $schedule->start_time, // shown on the Ethiopian clock in the message
-                    'venue' => $schedule->venue,
-                    'instructions' => $schedule->instruction ?? '',
-                ],
-                application: $application,
-                channel: $application->applicant?->email ? 'email' : 'in_system',
-            );
+            $this->invitation->handle($schedule, $record->application);
         }
 
         return $assigned;
