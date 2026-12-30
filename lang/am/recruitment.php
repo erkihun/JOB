@@ -40,6 +40,7 @@ return [
         'schedule_in_past' => 'የመርሐ ግብሩ ቀን እና ሰዓት ያለፈ ሊሆን አይችልም።',
         'schedule_end_before_start' => 'የማብቂያ ሰዓቱ ከመጀመሪያ ሰዓቱ በኋላ መሆን አለበት።',
         'duplicate_assignment' => 'ይህ አመልካች ለዚህ ደረጃ አስቀድሞ ተመድቧል።',
+        'called_for_other_position' => 'ይህ አመልካች ለሌላ የሥራ መደብ አስቀድሞ ተጠርቷል። አንድ ሰው የሚጠራው ለአንድ መደብ ብቻ ነው።',
         'stage_not_allowed' => 'ይህ ተግባር አሁን ባለው የቅጥር ደረጃ አይፈቀድም።',
         'invalid_transition' => 'ይህ ተግባር አሁን ባለው የቅጥር ደረጃ አይፈቀድም።',
         'invalid_application_transition' => 'ይህ ተግባር አሁን ባለው የቅጥር ደረጃ አይፈቀድም።',

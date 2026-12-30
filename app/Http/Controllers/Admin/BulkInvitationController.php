@@ -53,6 +53,7 @@ class BulkInvitationController extends Controller
             'schedules' => $schedules,
             'session' => $session,
             'hiddenCount' => $withoutPassed->count(),
+            'multiPosition' => $this->peopleInSeveralPositions($schedules),
         ]);
     }
 
@@ -88,8 +89,28 @@ class BulkInvitationController extends Controller
             ->with($result['invited'] > 0 ? 'success' : 'warning', $result['invited'] > 0
                 ? trans_choice('messages.bulk_invite_done', $result['invited'], ['count' => $result['invited']])
                 : __('messages.bulk_invite_none'))
+            ->with('bulk_single', $result['single'])
             ->with('bulk_skipped', array_slice($result['skipped'], 0, self::MAX_LISTED_SKIPS))
             ->with('bulk_skipped_total', $skipped);
+    }
+
+    /**
+     * People waiting for a call in more than one position of an announcement;
+     * they will be called for one only.
+     *
+     * @param  Collection<int, ExamInterviewSchedule>  $schedules
+     * @return array<string, true> keyed by applicant and announcement
+     */
+    private function peopleInSeveralPositions(Collection $schedules): array
+    {
+        return $schedules->toBase()
+            ->flatMap(fn (ExamInterviewSchedule $s) => $s->pendingApplications->toBase()
+                ->map(fn ($application) => ['person' => $application->applicant_id.'|'.$s->vacancy->announcement_id, 'vacancy' => $s->vacancy_id]))
+            ->unique()
+            ->countBy('person')
+            ->filter(fn (int $positions) => $positions > 1)
+            ->map(fn () => true)
+            ->all();
     }
 
     /** @return list<string> */

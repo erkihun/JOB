@@ -15,8 +15,12 @@ class AdminApplicantController extends Controller
 {
     public function index(Request $request): View
     {
-        $query = Applicant::with('user')
+        $repeated = $request->boolean('repeated');
+        $repeatedCount = Applicant::query()->withRepeatedApplications()->count();
+
+        $query = Applicant::with(['user', 'applications.vacancy' => fn ($q) => $q->withTrashed()->with(['institution', 'announcement'])])
             ->withCount('applications')
+            ->when($repeated, fn ($q) => $q->withRepeatedApplications())
             ->latest();
 
         if ($search = $request->input('search')) {
@@ -32,7 +36,7 @@ class AdminApplicantController extends Controller
         $applicants = $query->paginate(20)->withQueryString();
         $canViewSensitive = $request->user()?->hasPermissionTo('applications.view-sensitive') ?? false;
 
-        return view('admin.applicants.index', compact('applicants', 'search', 'canViewSensitive'));
+        return view('admin.applicants.index', compact('applicants', 'search', 'canViewSensitive', 'repeated', 'repeatedCount'));
     }
 
     public function show(Applicant $applicant): View

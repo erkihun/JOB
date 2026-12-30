@@ -9,10 +9,12 @@ use App\Enums\Gender;
 use App\Models\Concerns\HasOrderedUuid;
 use App\Services\CodeGeneratorService;
 use Carbon\CarbonImmutable;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Support\Collection;
 
 class Applicant extends Model
 {
@@ -106,6 +108,35 @@ class Applicant extends Model
     public function profileDocuments(): HasMany
     {
         return $this->hasMany(ApplicantProfileDocument::class);
+    }
+
+    /** People who applied more than once to one institution within one announcement. */
+    public function scopeWithRepeatedApplications(Builder $query): void
+    {
+        $query->whereIn('applicants.id', Application::query()
+            ->join('vacancies', 'vacancies.id', '=', 'applications.vacancy_id')
+            ->whereNotNull('vacancies.announcement_id')
+            ->whereNotNull('vacancies.institution_id')
+            ->groupBy('applications.applicant_id', 'vacancies.announcement_id', 'vacancies.institution_id')
+            ->havingRaw('count(*) > 1')
+            ->select('applications.applicant_id'));
+    }
+
+    /**
+     * The repeated applications, one group per announcement + institution.
+     * Expects applications.vacancy to be loaded.
+     *
+     * @return Collection<int, Collection<int, Application>>
+     */
+    public function repeatedApplications(): Collection
+    {
+        return $this->applications
+            ->filter(fn (Application $a) => $a->vacancy?->announcement_id !== null && $a->vacancy->institution_id !== null)
+            ->sortBy('submitted_at')
+            ->toBase()
+            ->groupBy(fn (Application $a) => $a->vacancy->announcement_id.'|'.$a->vacancy->institution_id)
+            ->filter(fn (Collection $group) => $group->count() > 1)
+            ->values();
     }
 
     public function hasAppliedTo(Vacancy $vacancy): bool

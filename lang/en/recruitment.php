@@ -40,6 +40,7 @@ return [
         'schedule_in_past' => 'The schedule date and time cannot be in the past.',
         'schedule_end_before_start' => 'The end time must be after the start time.',
         'duplicate_assignment' => 'This applicant is already assigned to a session for this stage.',
+        'called_for_other_position' => 'This applicant has already been called for another position. One person is called for one position only.',
         'stage_not_allowed' => 'This action is not allowed at the current recruitment stage.',
         'invalid_transition' => 'This action is not allowed at the current recruitment stage.',
         'invalid_application_transition' => 'This action is not allowed at the current recruitment stage.',

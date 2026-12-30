@@ -44,6 +44,7 @@ class ExamInterviewResultController extends Controller
             ->whereDoesntHave('examInterviewApplicants', function ($query) use ($schedule): void {
                 $query->where('schedule_id', $schedule->id);
             })
+            ->whereNot(fn ($query) => $query->calledForAnotherPosition($schedule))
             ->latest('submitted_at')
             ->get();
 

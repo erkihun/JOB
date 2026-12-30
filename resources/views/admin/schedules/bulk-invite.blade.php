@@ -6,9 +6,9 @@
     $typeBadges = ['exam' => 'badge-info', 'interview' => 'badge-warning', 'practical' => 'badge-success'];
     $canOpenResults = fn ($s) => $user->hasAnyRole(['super_admin', 'admin', 'hr_manager'])
         || $user->can($s->type->isExamLike() ? 'exams.record-results' : 'interviews.record-results');
-    // Selectable rows: how many people each would invite, and which position + stage it is for.
+    // Selectable rows: the people each would invite (counted once across positions), and which position + stage it is for.
     $rows = $schedules->filter(fn ($s) => $s->pending_count > 0)
-        ->mapWithKeys(fn ($s) => [$s->id => ['count' => $s->pending_count, 'slot' => $s->vacancy_id.'|'.$s->type->value, 'group' => md5($s->sessionKey())]]);
+        ->mapWithKeys(fn ($s) => [$s->id => ['people' => $s->pendingApplications->map(fn ($a) => $a->applicant_id.'|'.$s->vacancy->announcement_id)->all(), 'slot' => $s->vacancy_id.'|'.$s->type->value, 'group' => md5($s->sessionKey())]]);
     // Opened for one joint session: all its positions are ready to go.
     $preselected = array_values(array_intersect(
         (array) old('schedule_ids', $session ? $rows->keys()->all() : []), $rows->keys()->all(),
@@ -23,6 +23,10 @@
         <a href="{{ route('admin.schedules.bulk-invite') }}" class="btn btn-secondary">{{ __('messages.bulk_invite_show_all') }}</a>
         @endif
     </x-admin.page-header>
+
+    @if(session('bulk_single') > 0)
+    <p class="text-sm text-gray-700">{{ trans_choice('messages.bulk_invite_single', session('bulk_single'), ['count' => session('bulk_single')]) }}</p>
+    @endif
 
     @if($skippedTotal > 0)
     <section class="card overflow-hidden" aria-labelledby="skipped-title">
@@ -76,7 +80,7 @@
                   const rest = this.selected.filter(id => !this.ids(group).includes(id) && (all || !slots.includes(this.rows[id].slot)));
                   this.selected = all ? rest : [...rest, ...choose];
               },
-              get people() { return this.selected.reduce((sum, id) => sum + (this.rows[id]?.count || 0), 0); },
+              get people() { return new Set(this.selected.flatMap(id => this.rows[id]?.people || [])).size; },
               fill(text) { return text.replace(':positions', this.selected.length).replace(':people', this.people); },
               submit(event) {
                   if (this.sending || !confirm(this.fill(@js(__('messages.bulk_invite_confirm'))))) { event.preventDefault(); return; }
@@ -139,7 +143,9 @@
                         <summary class="cursor-pointer text-[13px] font-semibold text-gray-700">{{ __('messages.bulk_invite_show_names') }}</summary>
                         <ul class="mt-2 max-h-72 divide-y divide-gray-100 overflow-y-auto">
                             @foreach($s->pendingApplications as $application)
-                            <li class="py-1.5 text-gray-900">{{ $application->applicant?->full_name ?? '—' }} <span class="font-mono text-xs text-gray-600">{{ $application->reference_number }}</span></li>
+                            <li class="py-1.5 text-gray-900">{{ $application->applicant?->full_name ?? '—' }} <span class="font-mono text-xs text-gray-600">{{ $application->reference_number }}</span>
+                                @if(isset($multiPosition[$application->applicant_id.'|'.$s->vacancy->announcement_id]))<span class="badge-warning">{{ __('messages.bulk_invite_multi') }}</span>@endif
+                            </li>
                             @endforeach
                         </ul>
                     </details>

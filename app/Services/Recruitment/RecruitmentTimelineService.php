@@ -44,6 +44,8 @@ final class RecruitmentTimelineService
         ApplicationStatus::FailedScreening,
     ];
 
+    public const CALLED_FOR_OTHER_POSITION = 'recruitment.errors.called_for_other_position';
+
     /** Still waiting for a screening decision. */
     public const AWAITING_SCREENING_STATUSES = [
         ApplicationStatus::Submitted,
@@ -494,6 +496,11 @@ final class RecruitmentTimelineService
             return 'recruitment.errors.schedule_in_past';
         }
 
+        // One person, one call: already called for another position of this announcement.
+        if (Application::query()->whereKey($application->id)->calledForAnotherPosition($schedule)->exists()) {
+            return self::CALLED_FOR_OTHER_POSITION;
+        }
+
         $assignments = ExamInterviewApplicant::query()
             ->whereHas('application', fn ($q) => $q->where('applicant_id', $application->applicant_id));
 
@@ -583,6 +590,8 @@ final class RecruitmentTimelineService
         $pending = Application::query()
             ->whereIn('vacancy_id', $announcement->vacancies()->withTrashed()->select('id'))
             ->whereNotIn('status', array_map(fn (ApplicationStatus $s) => $s->value, self::CONCLUDED_APPLICATION_STATUSES))
+            // The person continued with another position, so this one goes no further.
+            ->whereNot(fn ($q) => $q->calledForAnotherPosition())
             ->exists();
 
         return $pending ? 'recruitment.errors.finalize_incomplete' : null;

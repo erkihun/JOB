@@ -9,6 +9,7 @@ use App\Enums\ScreeningDecision;
 use App\Models\Concerns\HasOrderedUuid;
 use App\Services\CodeGeneratorService;
 use App\Services\Recruitment\RecruitmentTimelineService;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -90,6 +91,34 @@ class Application extends Model
     public function assignedReviewer(): BelongsTo
     {
         return $this->belongsTo(User::class, 'assigned_reviewer_id');
+    }
+
+    /**
+     * One person, one call: applications of someone who was already called to an
+     * exam, practical test or interview for another position of the same
+     * announcement (or, when a schedule is given, of the same joint session).
+     *
+     * An application that has been called itself is never matched, and a
+     * withdrawn one frees the person for another position.
+     */
+    public function scopeCalledForAnotherPosition(Builder $query, ?ExamInterviewSchedule $schedule = null): void
+    {
+        $query->whereDoesntHave('examInterviewApplicants')
+            ->whereExists(fn ($other) => $other->selectRaw('1')
+                ->from('applications as other_application')
+                ->join('exam_interview_applicants as other_call', 'other_call.application_id', '=', 'other_application.id')
+                ->join('vacancies as other_vacancy', 'other_vacancy.id', '=', 'other_application.vacancy_id')
+                ->whereColumn('other_application.applicant_id', 'applications.applicant_id')
+                ->whereColumn('other_application.id', '!=', 'applications.id')
+                ->whereNull('other_application.deleted_at')
+                ->where('other_application.status', '!=', ApplicationStatus::Withdrawn->value)
+                ->where(fn ($same) => $same
+                    ->where('other_vacancy.announcement_id', fn ($own) => $own->select('own_vacancy.announcement_id')
+                        ->from('vacancies as own_vacancy')
+                        ->whereColumn('own_vacancy.id', 'applications.vacancy_id'))
+                    ->when($schedule, fn ($q) => $q->orWhereIn(
+                        'other_call.schedule_id', ExamInterviewSchedule::query()->sameSessionAs($schedule)->select('id'),
+                    ))));
     }
 
     public function examInterviewApplicants(): HasMany

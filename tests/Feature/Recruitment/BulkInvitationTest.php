@@ -11,6 +11,7 @@ use App\Models\ExamInterviewApplicant;
 use App\Models\ExamInterviewSchedule;
 use App\Models\User;
 use App\Models\Vacancy;
+use App\Services\Recruitment\RecruitmentTimelineService;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Support\Collection;
 use Illuminate\Support\Facades\Queue;
@@ -94,7 +95,8 @@ test('a conflicting applicant is reported and does not stop the others', functio
     lifecycleApplication($a, ApplicationStatus::PassedScreening, $both);
     $second = lifecycleApplication($b, ApplicationStatus::PassedScreening, $both);
     lifecycleApplication($b, ApplicationStatus::PassedScreening);
-    $schedules = jointSession([$a, $b]);
+    // Two different exams of separate announcements at the same time.
+    $schedules = jointSession([$a])->merge(jointSession([$b], ['title' => 'Another exam', 'venue' => 'Hall B']));
 
     $this->actingAs($this->admin)->followingRedirects()
         ->post(route('admin.schedules.bulk-invite.store'), ['schedule_ids' => $schedules->pluck('id')->all()])
@@ -104,6 +106,110 @@ test('a conflicting applicant is reported and does not stop the others', functio
 
     expect(ExamInterviewApplicant::count())->toBe(2)
         ->and($second->refresh()->status)->toBe(ApplicationStatus::PassedScreening);
+});
+
+/** Another position of the same announcement and institution. */
+function siblingVacancy(Vacancy $vacancy): Vacancy
+{
+    return Vacancy::factory()->for($vacancy->announcement, 'announcement')->create(['institution_id' => $vacancy->institution_id]);
+}
+
+test('someone who passed for several positions is called only for the one they applied to first', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $b = siblingVacancy($a);
+    $both = Applicant::factory()->create();
+    $later = lifecycleApplication($a, ApplicationStatus::PassedScreening, $both);
+    $first = lifecycleApplication($b, ApplicationStatus::PassedScreening, $both);
+    $later->update(['submitted_at' => '2026-09-10']);
+    $first->update(['submitted_at' => '2026-09-05']);
+    lifecycleApplication($a, ApplicationStatus::PassedScreening);
+    // Different days, so only the one-call rule can keep them apart.
+    $ids = [jointSession([$a])[0]->id, jointSession([$b], ['date' => '2026-10-08'])[0]->id];
+
+    $this->actingAs($this->admin)->get(route('admin.schedules.bulk-invite'))->assertOk()->assertSee(__('messages.bulk_invite_multi'));
+    $this->actingAs($this->admin)->post(route('admin.schedules.bulk-invite.store'), ['schedule_ids' => $ids])
+        ->assertSessionHas('success', trans_choice('messages.bulk_invite_done', 2, ['count' => 2]))
+        ->assertSessionHas('bulk_single', 1)
+        ->assertSessionHas('bulk_skipped_total', 0);
+
+    expect($first->refresh()->status)->toBe(ApplicationStatus::ShortlistedExam)
+        ->and($later->refresh()->status)->toBe(ApplicationStatus::PassedScreening)
+        ->and($later->examInterviewApplicants()->count())->toBe(0);
+
+    // The other position no longer offers them, in bulk or one by one.
+    $this->actingAs($this->admin)->get(route('admin.schedules.bulk-invite'))->assertDontSee($later->reference_number);
+    $this->actingAs($this->admin)->get(route('admin.schedules.results', $ids[0]))->assertOk()->assertDontSee($later->reference_number);
+    $this->actingAs($this->admin)->post(route('admin.schedules.applicants.assign', $ids[0]), ['application_ids' => [$later->id]])
+        ->assertSessionHas('error', __('recruitment.errors.called_for_other_position'));
+
+    // Withdrawing the called application frees the person for the other position.
+    $first->update(['status' => ApplicationStatus::Withdrawn]);
+    $this->actingAs($this->admin)->get(route('admin.schedules.bulk-invite'))->assertSee($later->reference_number);
+});
+
+test('a joint exam across announcements also calls a person once, without a conflict error', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $b = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $both = Applicant::factory()->create();
+    lifecycleApplication($a, ApplicationStatus::PassedScreening, $both);
+    lifecycleApplication($b, ApplicationStatus::PassedScreening, $both);
+
+    $this->actingAs($this->admin)
+        ->post(route('admin.schedules.bulk-invite.store'), ['schedule_ids' => jointSession([$a, $b])->pluck('id')->all()])
+        ->assertSessionHas('bulk_single', 1)->assertSessionHas('bulk_skipped_total', 0);
+    expect(ExamInterviewApplicant::count())->toBe(1);
+});
+
+test('people called for two positions before the rule existed can continue in both', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $b = siblingVacancy($a);
+    $both = Applicant::factory()->create();
+    foreach ([[$a, '2026-09-29'], [$b, '2026-09-30']] as [$vacancy, $date]) {
+        [$exam] = jointSession([$vacancy], ['date' => $date]);
+        ExamInterviewApplicant::create(['schedule_id' => $exam->id, 'status' => 'passed',
+            'application_id' => lifecycleApplication($vacancy, ApplicationStatus::ShortlistedInterview, $both)->id]);
+    }
+    $interviews = [
+        jointSession([$a], ['title' => 'Interview', 'type' => ExamInterviewType::Interview])[0]->id,
+        jointSession([$b], ['title' => 'Interview', 'type' => ExamInterviewType::Interview, 'date' => '2026-10-07'])[0]->id,
+    ];
+
+    $this->actingAs($this->admin)->post(route('admin.schedules.bulk-invite.store'), ['schedule_ids' => $interviews]);
+    expect(ExamInterviewApplicant::whereIn('schedule_id', $interviews)->count())->toBe(2);
+});
+
+test('the position a person was not called for does not block finalizing', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28', ['status' => 'exam']);
+    $b = siblingVacancy($a);
+    $both = Applicant::factory()->create();
+    $called = lifecycleApplication($a, ApplicationStatus::PassedScreening, $both);
+    lifecycleApplication($b, ApplicationStatus::PassedScreening, $both);
+    app(AssignApplicantsToScheduleAction::class)->handle(jointSession([$a])[0], [$called]);
+    $timeline = app(RecruitmentTimelineService::class);
+
+    expect($timeline->canFinalizeRecruitment($a->announcement->refresh()))->toBeFalse();
+    $called->refresh()->update(['status' => ApplicationStatus::Selected]);
+    expect($timeline->canFinalizeRecruitment($a->announcement->refresh()))->toBeTrue();
+});
+
+test('the applicants page separates people who applied repeatedly to one institution in one announcement', function (): void {
+    $a = lifecycleVacancy('2026-09-01', '2026-09-28');
+    $repeat = Applicant::factory()->create(['full_name' => 'Repeat Person']);
+    $applications = [lifecycleApplication($a, ApplicationStatus::PassedScreening, $repeat), lifecycleApplication(siblingVacancy($a), ApplicationStatus::FailedScreening, $repeat)];
+
+    // Not repeats: another institution, or another announcement of the same institution.
+    $otherInstitution = Applicant::factory()->create(['full_name' => 'Two Institutions']);
+    lifecycleApplication($a, ApplicationStatus::PassedScreening, $otherInstitution);
+    lifecycleApplication(Vacancy::factory()->for($a->announcement, 'announcement')->create(), ApplicationStatus::PassedScreening, $otherInstitution);
+    $otherAnnouncement = Applicant::factory()->create(['full_name' => 'Two Announcements']);
+    lifecycleApplication($a, ApplicationStatus::PassedScreening, $otherAnnouncement);
+    lifecycleApplication(lifecycleVacancy('2026-08-01', '2026-08-20', [], ['institution_id' => $a->institution_id]), ApplicationStatus::PassedScreening, $otherAnnouncement);
+
+    $this->actingAs($this->admin)->get(route('admin.applicants.index', ['repeated' => 1]))->assertOk()
+        ->assertSee('Repeat Person')->assertSee($applications[0]->reference_number)->assertSee($applications[1]->reference_number)
+        ->assertDontSee('Two Institutions')->assertDontSee('Two Announcements');
+    $this->actingAs($this->admin)->get(route('admin.applicants.index'))->assertOk()
+        ->assertSee('Repeat Person')->assertSee('Two Institutions')->assertSee(__('messages.applicants_repeated_badge'));
 });
 
 test('two sessions of the same stage for one position cannot be invited together', function (): void {
