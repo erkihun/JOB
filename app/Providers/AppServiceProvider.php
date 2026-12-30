@@ -20,6 +20,7 @@ use App\Policies\InstitutionPolicy;
 use App\Policies\SettingPolicy;
 use App\Policies\UserPolicy;
 use App\Policies\VacancyPolicy;
+use App\Services\Queue\WorkQueueAfterVisit;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
 use Illuminate\Mail\MailManager;
@@ -36,6 +37,10 @@ class AppServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->app->singleton(ApplyMailSettings::class);
+
+        // Kept from before a visitor's language replaces it.
+        $defaultLocale = (string) config('app.locale');
+        $this->app->bind(WorkQueueAfterVisit::class, fn ($app) => new WorkQueueAfterVisit($app, $defaultLocale));
         $this->app->afterResolving('mail.manager', function (MailManager $manager): void {
             app(ApplyMailSettings::class)->handle($manager);
         });
@@ -52,6 +57,11 @@ class AppServiceProvider extends ServiceProvider
 
         $this->applySystemSettings();
         $this->configureRateLimiting();
+
+        // Runs once the page has been sent to the visitor.
+        if (! $this->app->runningInConsole()) {
+            $this->app->terminating(fn () => $this->app->make(WorkQueueAfterVisit::class)->handle());
+        }
 
         // Limits quoted in validation messages follow the page's calendar too.
         foreach (['after', 'after_or_equal', 'before', 'before_or_equal', 'date_equals'] as $rule) {

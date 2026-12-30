@@ -17,6 +17,20 @@ return [
 
     /*
     |--------------------------------------------------------------------------
+    | Work the Queue After Page Visits
+    |--------------------------------------------------------------------------
+    |
+    | For hosting without cron or a permanent worker: once a page has been sent
+    | to its visitor, waiting emails are delivered for up to this many seconds.
+    | Database queue only. Backups are never run this way.
+    |
+    */
+
+    'on_visit' => (bool) env('QUEUE_ON_VISIT', true),
+    'on_visit_seconds' => (int) env('QUEUE_ON_VISIT_SECONDS', 50),
+
+    /*
+    |--------------------------------------------------------------------------
     | Queue Connections
     |--------------------------------------------------------------------------
     |

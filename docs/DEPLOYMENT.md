@@ -144,10 +144,17 @@ php artisan filament:cache-components
 
 ## 6. Queue Worker
 
-Password reset codes are sent immediately, but **every applicant notification (screening, exam and interview
+Password reset codes are sent immediately, but email verification codes and **every applicant notification (screening, exam and interview
 invitations, results, deadline extensions) is queued**. If nothing works the queue they stay `pending` in
 `applicant_notifications` and no email leaves the server. The scheduler (section 7) works the queue once a
 minute, which is enough for a small site; a permanent worker delivers faster and is recommended under load.
+
+**Hosting without cron or a worker** (for example Plesk without the *Scheduled Tasks* permission): waiting emails are
+also delivered after page visits, for up to 50 seconds per visit (`QUEUE_ON_VISIT_SECONDS`; `QUEUE_ON_VISIT=false`
+turns it off). They wait while nobody visits the site. Backups are never run this way: they need cron or a worker.
+
+After every deployment run `php artisan queue:restart` last (after `optimize:clear`). A worker that keeps running
+holds the old code and fails every new job.
 
 Check the queue with `php artisan queue:monitor default` (waiting jobs) and `php artisan queue:failed`.
 
