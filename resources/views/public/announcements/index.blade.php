@@ -2,6 +2,7 @@
 @section('title', __('menus.announcements'))
 
 @section('content')
+@include('public.partials.rich-text-tables')
 
 <x-public.page-header :title="__('menus.announcements')"
                       :subtitle="__('public.announcements_subtitle')"
@@ -48,6 +49,7 @@
                         <p class="mt-2 line-clamp-2 text-[15px] leading-relaxed text-gray-700">
                             {{ $ann->excerpt(260) }}
                         </p>
+                        @include('public.partials.notice-table', ['item' => $ann])
                         <span class="mt-3 inline-flex items-center gap-1 text-[15px] font-bold text-brand">
                             {{ __('public.read_more') }}
                             <x-public.icon name="arrow-right" class="h-3.5 w-3.5 transition-transform group-hover:translate-x-0.5" />

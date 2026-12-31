@@ -66,5 +66,6 @@ return [
     'open_file' => 'ፋይሉን ክፈት',
     'home_heading' => 'ማስታወቂያዎች',
     'recruitment_heading' => 'የቅጥር ማስታወቂያዎች',
+    'more_rows' => '+ :count ተጨማሪ ረድፎች',
     'urgent_heading' => 'አስቸኳይ ማስታወቂያዎች',
 ];

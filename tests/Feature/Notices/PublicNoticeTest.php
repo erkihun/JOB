@@ -350,3 +350,20 @@ test('lists never load or sort by the texts, which can hold big tables', functio
 
     expect($sorting)->toBe([]);
 });
+
+test('before a notice is opened its table shows as a table, not as one line of words', function (): void {
+    $rows = implode('', array_map(fn (int $i): string => "<tr><td>ሰው-{$i}</td><td onclick=\"x()\">ክፍል</td></tr>", range(1, 40)));
+    PublicNotice::factory()->create(['content' => ['am' => "<p>ፈተናው ታህሳስ 27 ይሰጣል።</p><table><tbody>{$rows}</tbody></table><p>ከታች</p>", 'en' => '']]);
+    RecruitmentAnnouncement::factory()->create(['content' => '<table><tbody><tr><td>ብቸኛ-ረድፍ</td></tr></tbody></table><p>ከሰንጠረዥ በኋላ</p>']);
+
+    foreach (['home', 'announcements.index'] as $page) {
+        $html = $this->withSession(['locale' => 'am'])->get(route($page))->assertOk()
+            ->assertSee('<td>ሰው-6</td>', false)->assertDontSee('ሰው-7')->assertDontSee('onclick="x()"', false)
+            ->assertSee('+ 34 ተጨማሪ ረድፎች')
+            ->assertSee('<td>ብቸኛ-ረድፍ</td>', false)->assertSee('ከሰንጠረዥ በኋላ')
+            ->getContent();
+        // Once in the table, and not again in the text above it.
+        expect(substr_count($html, 'ሰው-1<'))->toBe(1)
+            ->and($html)->toMatch('~ፈተናው ታህሳስ 27 ይሰጣል።\s*</p>~u');
+    }
+});

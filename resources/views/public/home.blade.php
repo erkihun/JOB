@@ -4,6 +4,7 @@
 @section('meta_description', 'Find the latest job vacancies and career opportunities.')
 
 @section('content')
+@include('public.partials.rich-text-tables')
 @php
     $orgName = \App\Models\Setting::get('org.name', config('app.name'));
     $locale  = app()->getLocale();

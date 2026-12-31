@@ -66,5 +66,6 @@ return [
     'open_file' => 'Open the file',
     'home_heading' => 'Notices',
     'recruitment_heading' => 'Recruitment announcements',
+    'more_rows' => '+ :count more row|+ :count more rows',
     'urgent_heading' => 'Urgent notices',
 ];
