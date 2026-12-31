@@ -23,6 +23,16 @@ tinymce.init({
         + "body { font-family: 'Abyssinica SIL', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 15px; line-height: 1.65; max-width: 760px; margin: 16px auto; padding: 0 12px; } "
         // Tables as on the public page.
         + "table { width: 100%; border-collapse: collapse; } th, td { border: 1px solid #9ca3af; padding: .4rem .65rem; } :is(th, td) > p { margin: 0; }",
+    // Word adds hidden markup to every table cell, several times the size of the text itself.
+    paste_postprocess: function (editor, args) {
+        args.node.querySelectorAll('*').forEach(function (el) {
+            ['class', 'lang', 'valign'].forEach(function (name) { el.removeAttribute(name); });
+        });
+        args.node.querySelectorAll('td > p:only-child, th > p:only-child').forEach(function (p) {
+            const alone = Array.from(p.parentNode.childNodes).every(function (node) { return node === p || !node.textContent.trim(); });
+            if (alone && !p.attributes.length) { p.parentNode.replaceChildren(...p.childNodes); }
+        });
+    },
     branding: false,
     promotion: false,
     // Sync editor content back to the textarea as the user types.

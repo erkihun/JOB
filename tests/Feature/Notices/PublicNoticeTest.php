@@ -3,10 +3,12 @@
 declare(strict_types=1);
 
 use App\Enums\PublicNoticeType;
+use App\Http\Requests\Admin\SavePublicNoticeRequest;
 use App\Models\AuditLog;
 use App\Models\PublicNotice;
 use App\Models\RecruitmentAnnouncement;
 use App\Models\User;
+use App\Services\SanitizeHtml;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
 use Illuminate\Support\Facades\Schema;
@@ -279,4 +281,36 @@ test('a notice that is only a file shows the file name on the home page', functi
     PublicNotice::factory()->create(['content' => ['am' => '', 'en' => ''], 'attachment_path' => 'notices/a.pdf', 'attachment_name' => 'የተጠሩ ዝርዝር.pdf']);
 
     $this->get(route('home'))->assertOk()->assertSee('የተጠሩ ዝርዝር.pdf');
+});
+
+test('a table of a thousand people pasted from Word can be posted and read', function (): void {
+    $row = fn (int $i): string => '<tr>'.str_repeat("<td valign=\"top\" width=\"90\">\n<p class=\"MsoNormal\">የሰው ሀብት ባለሙያ</p>\n</td>", 7)."<td><p>ሰው-{$i}-መጨረሻ</p></td></tr>";
+    $table = '<table class="MsoTableGrid"><tbody>'.implode('', array_map($row, range(1, 1000))).'</tbody></table>';
+    expect(mb_strlen($table))->toBeGreaterThan(200000);
+
+    $this->actingAs($this->admin)->post(route('admin.notices.store'), noticePayload(['content' => ['am' => $table]]))->assertSessionHasNoErrors();
+
+    $notice = PublicNotice::sole();
+    foreach (range(1, 2) as $_) {
+        $this->get(route('announcements.notices.show', $notice))->assertOk()->assertSee('ሰው-1-መጨረሻ')->assertSee('ሰው-1000-መጨረሻ');
+    }
+    $this->get(route('home'))->assertOk();
+    $this->get(route('admin.notices.edit', $notice))->assertOk()->assertSee('ሰው-1000-መጨረሻ');
+
+    // An edit shows at once, although big texts are kept ready for visitors.
+    $this->put(route('admin.notices.update', $notice), noticePayload(['content' => ['am' => str_replace('ሰው-1000-', 'ሌላ-1000-', $table)]]))->assertSessionHasNoErrors();
+    $this->get(route('announcements.notices.show', $notice))->assertSee('ሌላ-1000-መጨረሻ')->assertDontSee('ሰው-1000-መጨረሻ');
+});
+
+test('a text beyond the limit is refused with advice', function (): void {
+    $this->actingAs($this->admin)->post(route('admin.notices.store'), noticePayload(['content' => ['am' => str_repeat('a', SavePublicNoticeRequest::MAX_CONTENT + 1)]]))
+        ->assertSessionHasErrors(['content.am' => __('notices.text_too_long')]);
+});
+
+test('big texts are cleaned of scripts, also from the cache', function (): void {
+    $html = '<p>'.str_repeat('ረጅም ጽሑፍ ', 5000).'</p><script>alert(1)</script><p onclick="x()">መጨረሻ</p>';
+
+    foreach (range(1, 2) as $_) {
+        expect(app(SanitizeHtml::class)->forDisplay($html))->toContain('<p>መጨረሻ</p>')->not->toContain('script')->not->toContain('onclick');
+    }
 });

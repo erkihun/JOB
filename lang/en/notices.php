@@ -56,6 +56,7 @@ return [
     'save' => 'Save',
 
     'text_or_file' => 'Write the Amharic text or attach a file.',
+    'text_too_long' => 'The text is too large. Take the big table out of the text and attach it as a PDF file.',
     'schedule_required' => 'Choose the date and time it should appear.',
     'schedule_in_future' => 'The scheduled date and time must be in the future.',
     'end_required' => 'Choose the last day it is shown.',

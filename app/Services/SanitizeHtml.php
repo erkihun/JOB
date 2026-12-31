@@ -6,9 +6,12 @@ namespace App\Services;
 
 use HTMLPurifier;
 use HTMLPurifier_Config;
+use Illuminate\Support\Facades\Cache;
 
 class SanitizeHtml
 {
+    private const CACHE_FROM_BYTES = 50_000;
+
     private readonly HTMLPurifier $purifier;
 
     public function __construct()
@@ -102,6 +105,10 @@ class SanitizeHtml
     /** Clean HTML for a public page; each table scrolls sideways when a phone is too narrow for it. */
     public function forDisplay(?string $html): string
     {
-        return str_replace(['<table', '</table>'], ['<div class="table-scroll"><table', '</table></div>'], $this->clean($html));
+        $clean = fn (): string => str_replace(['<table', '</table>'], ['<div class="table-scroll"><table', '</table></div>'], $this->clean($html));
+
+        // Cleaning a table of hundreds of people takes about a second: not on every visit.
+        return strlen((string) $html) < self::CACHE_FROM_BYTES ? $clean()
+            : Cache::remember('clean-html:'.sha1((string) $html), now()->addDay(), $clean);
     }
 }
