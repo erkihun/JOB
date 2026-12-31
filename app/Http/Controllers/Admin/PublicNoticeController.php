@@ -28,7 +28,9 @@ class PublicNoticeController extends Controller
         $type = PublicNoticeType::tryFrom((string) $request->query('type'));
         $search = trim((string) $request->query('search'));
 
+        // Without the text: it can hold a big table, which MySQL may not be able to sort.
         $notices = PublicNotice::query()->with('author')
+            ->select(['id', 'type', 'title', 'is_urgent', 'is_published', 'published_at', 'visible_until', 'created_by', 'created_at'])
             ->when($type, fn ($q) => $q->where('type', $type->value))
             ->when($search !== '', fn ($q) => $q->where(fn ($q) => $q
                 ->where('title->am', 'like', "%{$search}%")->orWhere('title->en', 'like', "%{$search}%")))

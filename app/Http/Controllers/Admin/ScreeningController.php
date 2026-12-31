@@ -20,6 +20,7 @@ use App\Models\User;
 use App\Models\Vacancy;
 use App\Services\Eligibility\EligibilityProfile;
 use App\Services\Eligibility\VacancyEligibilityChecker;
+use App\Support\MemoryLimit;
 use Barryvdh\DomPDF\Facade\Pdf;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\RedirectResponse;
@@ -240,9 +241,7 @@ class ScreeningController extends Controller
             $applications = $query->with(['applicant', 'vacancy', 'screener'])->offset($offset)->limit(self::PDF_ROWS)->get();
             $schedules = $withSchedules ? PassedScreeningReportExport::schedules($applications) : null;
 
-            if (($limit = ini_parse_quantity((string) ini_get('memory_limit'))) > 0 && $limit < 384 * 1024 * 1024) {
-                @ini_set('memory_limit', '384M');
-            }
+            MemoryLimit::atLeast(384);
             $pdf = Pdf::loadView('admin.screening.export-pdf', compact('applications', 'schedules', 'title', 'vacancyFilter', 'total', 'offset'))
                 ->setPaper('a4', 'landscape');
 

@@ -4,13 +4,15 @@ declare(strict_types=1);
 
 namespace App\Services;
 
+use App\Support\MemoryLimit;
 use HTMLPurifier;
 use HTMLPurifier_Config;
 use Illuminate\Support\Facades\Cache;
 
 class SanitizeHtml
 {
-    private const CACHE_FROM_BYTES = 50_000;
+    /** From this size a text is mostly a big table, which is worth extra care. */
+    private const BIG = 50_000;
 
     private readonly HTMLPurifier $purifier;
 
@@ -99,7 +101,36 @@ class SanitizeHtml
 
     public function clean(?string $html): string
     {
-        return $this->purifier->purify($html ?? '');
+        $html ??= '';
+
+        if (strlen($html) >= self::BIG) {
+            MemoryLimit::atLeast(384);
+            $html = $this->lighten($html);
+        }
+
+        return $this->purifier->purify($html);
+    }
+
+    /**
+     * Drops markup that shows nothing from big tables: Word's attributes, a paragraph around
+     * the only text of a cell, and line breaks between cells. The purifier's memory use grows
+     * with every tag, and this halves them. It runs before the purifier, so it is not a safety step.
+     */
+    private function lighten(string $html): string
+    {
+        $steps = [
+            '~(<(?:table|thead|tbody|tr|td|th|p)\b[^<>]*?)\s(?:class|lang|valign)="[^"<>]*"~i' => '$1',
+            '~(<t[dh]\b[^<>]*>)\s*<p>([^<]*+(?:<(?!/?(?:p|t[dhr])\b)[^<]*+)*+)</p>\s*(?=</t[dh]>)~i' => '$1$2',
+            '~\s+(?=</?(?:table|thead|tbody|tfoot|tr|td|th|colgroup|col)\b)~i' => '',
+        ];
+
+        foreach ($steps as $pattern => $replacement) {
+            do {
+                $html = preg_replace($pattern, $replacement, $before = $html, -1, $count) ?? $before;
+            } while ($count > 0 && $replacement === '$1');   // one attribute of a tag at a time
+        }
+
+        return $html;
     }
 
     /** Clean HTML for a public page; each table scrolls sideways when a phone is too narrow for it. */
@@ -108,7 +139,7 @@ class SanitizeHtml
         $clean = fn (): string => str_replace(['<table', '</table>'], ['<div class="table-scroll"><table', '</table></div>'], $this->clean($html));
 
         // Cleaning a table of hundreds of people takes about a second: not on every visit.
-        return strlen((string) $html) < self::CACHE_FROM_BYTES ? $clean()
+        return strlen((string) $html) < self::BIG ? $clean()
             : Cache::remember('clean-html:'.sha1((string) $html), now()->addDay(), $clean);
     }
 }

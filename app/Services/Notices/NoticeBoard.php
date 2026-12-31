@@ -40,9 +40,7 @@ class NoticeBoard
     /** @return Collection<int, NoticeBoardItem> */
     public function recruitment(int $limit): Collection
     {
-        return RecruitmentAnnouncement::query()->publiclyVisible()
-            ->latest('published_at')->limit($limit)->get()
-            ->toBase()->map(NoticeBoardItem::fromAnnouncement(...));
+        return $this->newest('announcement', RecruitmentAnnouncement::query()->publiclyVisible(), $limit);
     }
 
     /** @return Collection<int, NoticeBoardItem> */
@@ -52,9 +50,19 @@ class NoticeBoard
             return collect();
         }
 
-        return PublicNotice::query()->visible()->when($urgentOnly, fn ($query) => $query->where('is_urgent', true))
-            ->latest('published_at')->limit($limit)->get()
-            ->toBase()->map(NoticeBoardItem::fromNotice(...));
+        return $this->newest('notice', PublicNotice::query()->visible()->when($urgentOnly, fn ($query) => $query->where('is_urgent', true)), $limit);
+    }
+
+    /**
+     * Sorts only ids and dates: MySQL can run out of sort memory when the texts, which may
+     * hold a big table, are part of what it sorts.
+     *
+     * @return Collection<int, NoticeBoardItem>
+     */
+    private function newest(string $kind, \Illuminate\Database\Eloquent\Builder $query, int $limit): Collection
+    {
+        return $this->items($query->toBase()->select('id')->selectRaw('? as kind', [$kind])
+            ->orderByDesc('published_at')->orderByDesc('id')->limit($limit)->get());
     }
 
     private function entries(): Builder

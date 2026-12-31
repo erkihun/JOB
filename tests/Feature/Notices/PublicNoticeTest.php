@@ -11,6 +11,7 @@ use App\Models\User;
 use App\Services\SanitizeHtml;
 use Database\Seeders\RolesAndPermissionsSeeder;
 use Illuminate\Http\UploadedFile;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
 
@@ -313,4 +314,39 @@ test('big texts are cleaned of scripts, also from the cache', function (): void 
     foreach (range(1, 2) as $_) {
         expect(app(SanitizeHtml::class)->forDisplay($html))->toContain('<p>መጨረሻ</p>')->not->toContain('script')->not->toContain('onclick');
     }
+});
+
+test('big tables lose only markup that shows nothing', function (): void {
+    $filler = str_repeat("<tr>\n<td class=\"a\" valign=\"top\" width=\"90\" lang=\"AM\">\n<p class=\"MsoNormal\">ሙላ</p>\n</td>\n</tr>\n", 1000);
+    $html = '<p>መግቢያ <b>ደማቅ</b> ጽሑፍ</p><table class="MsoTableGrid"><tbody>'.$filler
+        .'<tr><td colspan="2" class="x"><p>አንድ</p><p>ሁለት</p></td><td><p style="text-align:center;">መሃል</p></td><td><p class="y"><b>ሀ</b> &lt; <i>ለ</i></p></td></tr>'
+        .'<tr><td><p>ውጭ</p><table><tbody><tr><td><p>ውስጥ</p></td></tr></tbody></table></td></tr></tbody></table><p>መጨረሻ</p>';
+
+    $clean = app(SanitizeHtml::class)->clean($html);
+
+    expect(substr_count($clean, '<td width="90">ሙላ</td>'))->toBe(1000)
+        ->and($clean)->toContain('<p>መግቢያ <b>ደማቅ</b> ጽሑፍ</p>')
+        ->toContain('<td colspan="2"><p>አንድ</p><p>ሁለት</p></td>')
+        ->toContain('<td><p style="text-align:center;">መሃል</p></td>')
+        ->toContain('<td><b>ሀ</b> &lt; <i>ለ</i></td>')
+        ->toContain('<td><p>ውጭ</p><table><tbody><tr><td>ውስጥ</td></tr></tbody></table></td>')
+        ->toContain('<p>መጨረሻ</p>')
+        ->not->toContain('Mso')->not->toContain('valign');
+});
+
+test('lists never load or sort by the texts, which can hold big tables', function (): void {
+    PublicNotice::factory()->create(['is_urgent' => true]);
+    RecruitmentAnnouncement::factory()->create();
+    $sorting = [];
+    DB::listen(function ($query) use (&$sorting): void {
+        if (preg_match('/^select \* from "(public_notices|recruitment_announcements)" .*order by/', $query->sql)) {
+            $sorting[] = $query->sql;
+        }
+    });
+
+    $this->actingAs($this->admin)->get(route('admin.notices.index'))->assertOk();
+    $this->get(route('home'))->assertOk();
+    $this->get(route('announcements.index'))->assertOk();
+
+    expect($sorting)->toBe([]);
 });
