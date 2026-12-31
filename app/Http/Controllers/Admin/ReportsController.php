@@ -50,12 +50,7 @@ class ReportsController extends Controller
         'audit-log' => [AuditLogReportExport::class, 'reports.audit', 'admin.reports_center.cards.audit_log', 'system'],
     ];
 
-    /** Statuses that mean the applicant got through screening (now or at a later stage). */
-    private const PASSED_OR_LATER = [
-        ApplicationStatus::PassedScreening, ApplicationStatus::ShortlistedExam, ApplicationStatus::ExamCompleted,
-        ApplicationStatus::ShortlistedInterview, ApplicationStatus::InterviewCompleted, ApplicationStatus::Selected,
-        ApplicationStatus::Waitlisted, ApplicationStatus::NotSelected,
-    ];
+    private const PASSED_OR_LATER = ApplicationStatus::PASSED_SCREENING_OR_LATER;
 
     private const IN_REVIEW = [ApplicationStatus::Submitted, ApplicationStatus::UnderReview, ApplicationStatus::CorrectionRequired];
 

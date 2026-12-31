@@ -20,6 +20,15 @@ enum ApplicationStatus: string
     case NotSelected = 'not_selected';
     case Withdrawn = 'withdrawn';
 
+    /**
+     * Got through screening, now or at a later stage. Calling someone to an exam moves
+     * them out of PassedScreening, so "everyone who passed" is never that status alone.
+     */
+    public const PASSED_SCREENING_OR_LATER = [
+        self::PassedScreening, self::ShortlistedExam, self::ExamCompleted, self::ShortlistedInterview,
+        self::InterviewCompleted, self::Selected, self::Waitlisted, self::NotSelected,
+    ];
+
     public function getLabel(): string
     {
         return __('statuses.application.'.$this->value);

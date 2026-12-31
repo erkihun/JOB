@@ -66,7 +66,10 @@
             <div class="report-meta">
                 {{ __('messages.generated') }}: {{ et_date(now(), 'd M Y, H:i') }}
                 &nbsp;&nbsp;|&nbsp;&nbsp;
-                {{ __('messages.total_records') }}: {{ $applications->count() }}
+                {{ __('messages.total_records') }}: {{ number_format($total) }}
+                @if($applications->count() < $total)
+                    ({{ $offset + 1 }}–{{ $offset + $applications->count() }})
+                @endif
             </div>
             @if($vacancyFilter)
                 <div class="filter-note">{{ __('menus.vacancies') }}: {{ $vacancyFilter }}</div>
@@ -85,9 +88,16 @@
         <col style="width:12%">
         <col style="width:6%">
         <col style="width:14%">
+        @if($schedules !== null)
+        <col style="width:15%">
+        <col style="width:8%">
+        <col style="width:9%">
+        <col style="width:7%">
+        @else
         <col style="width:13%">
         <col style="width:11%">
         <col style="width:11%">
+        @endif
         <col style="width:10%">
         <col style="width:6%">
         <col style="width:5%">
@@ -99,6 +109,7 @@
             <th>{{ __('fields.full_name') }}</th>
             <th>{{ __('fields.gender') }}</th>
             <th>{{ __('menus.vacancies') }}</th>
+            @if($schedules !== null)<th>{{ __('messages.exam_schedule') }}</th>@endif
             <th>{{ __('messages.vacancy_qualification') }}</th>
             <th>{{ __('fields.education_level') }}</th>
             <th>{{ __('fields.field_of_study') }}</th>
@@ -118,7 +129,7 @@
                 ])->filter()->implode(' · ');
             @endphp
             <tr>
-                <td class="muted">{{ $i + 1 }}</td>
+                <td class="muted">{{ $offset + $i + 1 }}</td>
                 <td class="mono">{{ $app->applicant?->applicant_code ?? '--' }}</td>
                 <td>{{ $app->applicant?->full_name ?? '--' }}</td>
                 <td>{{ $app->applicant?->gender?->getLabel() ?? '--' }}</td>
@@ -126,11 +137,12 @@
                     {{ $app->vacancy?->title ?? '--' }}
                     <div class="code">{{ $app->vacancy?->code }}</div>
                 </td>
+                @if($schedules !== null)<td>{!! nl2br(e($schedules[$app->id] ?? '')) !!}</td>@endif
                 <td>{{ $vacQual ?: '--' }}</td>
                 <td>{{ $app->applicant?->education_level?->getLabel() ?? '--' }}</td>
                 <td>{{ $app->applicant?->field_of_study ?? '--' }}</td>
                 <td>
-                    @if($app->status->value === 'passed_screening')
+                    @if(in_array($app->status, \App\Enums\ApplicationStatus::PASSED_SCREENING_OR_LATER, true))
                         <span class="badge badge-pass">{{ __('messages.pass') }}</span>
                     @else
                         <span class="badge badge-fail">{{ __('messages.fail') }}</span>
@@ -141,7 +153,7 @@
             </tr>
         @empty
             <tr>
-                <td colspan="11" style="text-align:center;padding:16px;color:#9ca3af;">
+                <td colspan="12" style="text-align:center;padding:16px;color:#9ca3af;">
                     {{ __('messages.no_records') }}
                 </td>
             </tr>

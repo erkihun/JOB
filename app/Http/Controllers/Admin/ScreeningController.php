@@ -10,6 +10,7 @@ use App\Enums\ApplicationStatus;
 use App\Enums\ScreeningDecision;
 use App\Exports\FailedScreeningReportExport;
 use App\Exports\PassedScreeningReportExport;
+use App\Exports\ScreeningReportExport;
 use App\Http\Controllers\Controller;
 use App\Http\Requests\Screening\ChangeScreeningDecisionRequest;
 use App\Http\Requests\Screening\StoreScreeningReviewRequest;
@@ -30,6 +31,9 @@ use Symfony\Component\HttpFoundation\BinaryFileResponse;
 
 class ScreeningController extends Controller
 {
+    /** People in one PDF. Making a PDF takes far more memory than Excel, so long lists come in parts. */
+    public const PDF_ROWS = 300;
+
     public function index(Request $request): View
     {
         return $this->renderList(
@@ -49,16 +53,7 @@ class ScreeningController extends Controller
     {
         return $this->renderList(
             request: $request,
-            allowedStatuses: [
-                ApplicationStatus::PassedScreening,
-                ApplicationStatus::ShortlistedExam,
-                ApplicationStatus::ExamCompleted,
-                ApplicationStatus::ShortlistedInterview,
-                ApplicationStatus::InterviewCompleted,
-                ApplicationStatus::Selected,
-                ApplicationStatus::Waitlisted,
-                ApplicationStatus::NotSelected,
-            ],
+            allowedStatuses: ApplicationStatus::PASSED_SCREENING_OR_LATER,
             pageTitle: __('menus.passed_applicants'),
             emptyText: __('messages.no_records'),
             resetRoute: route('admin.screening.passed'),
@@ -79,12 +74,12 @@ class ScreeningController extends Controller
 
     public function exportPassed(Request $request): BinaryFileResponse|Response
     {
-        return $this->doExport($request, ApplicationStatus::PassedScreening, __('menus.passed_applicants'));
+        return $this->doExport($request, ApplicationStatus::PASSED_SCREENING_OR_LATER, __('menus.passed_applicants'));
     }
 
     public function exportFailed(Request $request): BinaryFileResponse|Response
     {
-        return $this->doExport($request, ApplicationStatus::FailedScreening, __('menus.failed_applicants'));
+        return $this->doExport($request, [ApplicationStatus::FailedScreening], __('menus.failed_applicants'));
     }
 
     public function review(Request $request, Application $application, VacancyEligibilityChecker $eligibilityChecker): View
@@ -227,44 +222,47 @@ class ScreeningController extends Controller
             ->first();
     }
 
-    private function doExport(
-        Request $request,
-        ApplicationStatus $status,
-        string $title,
-    ): BinaryFileResponse|Response {
-        $filters = array_filter([
-            'vacancy_id' => $request->query('vacancy_id'),
-        ]);
-
+    /** @param  array<int, ApplicationStatus>  $statuses */
+    private function doExport(Request $request, array $statuses, string $title): BinaryFileResponse|Response
+    {
+        $filters = $this->listFilters($request);
+        $withSchedules = $statuses === ApplicationStatus::PASSED_SCREENING_OR_LATER;
         $filename = str_replace(' ', '_', strtolower($title)).'_'.now()->format('Ymd');
 
         if ($request->query('format') === 'pdf') {
-            $vacancyFilter = null;
-            if (! empty($filters['vacancy_id'])) {
-                $v = Vacancy::find($filters['vacancy_id']);
-                $vacancyFilter = $v ? ($v->code.' — '.$v->title) : null;
+            $vacancy = isset($filters['vacancy_id']) ? Vacancy::find($filters['vacancy_id']) : null;
+            $vacancyFilter = $vacancy ? $vacancy->code.' — '.$vacancy->title : null;
+
+            $query = ScreeningReportExport::applications($filters + ['statuses' => $statuses]);
+            $total = (clone $query)->count();
+            $part = min(max(1, $request->integer('part', 1)), max(1, (int) ceil($total / self::PDF_ROWS)));
+            $offset = ($part - 1) * self::PDF_ROWS;
+            $applications = $query->with(['applicant', 'vacancy', 'screener'])->offset($offset)->limit(self::PDF_ROWS)->get();
+            $schedules = $withSchedules ? PassedScreeningReportExport::schedules($applications) : null;
+
+            if (($limit = ini_parse_quantity((string) ini_get('memory_limit'))) > 0 && $limit < 384 * 1024 * 1024) {
+                @ini_set('memory_limit', '384M');
             }
-
-            // Hard cap at 500 rows per PDF to prevent memory exhaustion.
-            // For larger exports use the Excel format which streams via chunks.
-            $applications = Application::with(['applicant', 'vacancy', 'screener'])
-                ->where('status', $status->value)
-                ->when(! empty($filters['vacancy_id']), fn ($q) => $q->where('vacancy_id', $filters['vacancy_id']))
-                ->latest()
-                ->limit(500)
-                ->get();
-
-            $pdf = Pdf::loadView('admin.screening.export-pdf', compact('applications', 'title', 'vacancyFilter'))
+            $pdf = Pdf::loadView('admin.screening.export-pdf', compact('applications', 'schedules', 'title', 'vacancyFilter', 'total', 'offset'))
                 ->setPaper('a4', 'landscape');
 
-            return $pdf->download($filename.'.pdf');
+            return $pdf->download($filename.($total > self::PDF_ROWS ? '_'.$part : '').'.pdf');
         }
 
-        $export = $status === ApplicationStatus::PassedScreening
+        $export = $withSchedules
             ? new PassedScreeningReportExport($filters)
             : new FailedScreeningReportExport($filters);
 
         return Excel::download($export, $filename.'.xlsx');
+    }
+
+    /** @return array{vacancy_id?: string, search?: string} */
+    private function listFilters(Request $request): array
+    {
+        return array_filter([
+            'vacancy_id' => is_string($request->query('vacancy_id')) ? $request->query('vacancy_id') : null,
+            'search' => is_string($request->query('search')) ? $request->query('search') : null,
+        ]);
     }
 
     /**
@@ -280,20 +278,8 @@ class ScreeningController extends Controller
     ): View {
         $canViewSensitive = auth()->user()?->hasPermissionTo('applications.view-sensitive') ?? false;
 
-        $query = Application::with(['applicant', 'vacancy'])
-            ->whereIn('status', array_map(static fn (ApplicationStatus $status): string => $status->value, $allowedStatuses))
-            ->latest();
-
-        if ($search = $request->get('search')) {
-            $query->whereHas('applicant', fn ($q) => $q
-                ->where('first_name', 'like', "%$search%")
-                ->orWhere('last_name', 'like', "%$search%")
-                ->orWhere('full_name', 'like', "%$search%")
-            );
-        }
-        if ($vacancyId = $request->get('vacancy_id')) {
-            $query->where('vacancy_id', $vacancyId);
-        }
+        $query = ScreeningReportExport::applications($this->listFilters($request) + ['statuses' => $allowedStatuses])
+            ->with(['applicant', 'vacancy']);
 
         $applications = $query->paginate(20)->withQueryString();
         $vacancies = Vacancy::orderBy('title->en')->get(['id', 'title', 'code']);

@@ -4,7 +4,9 @@ declare(strict_types=1);
 
 namespace App\Exports;
 
+use App\Enums\ApplicationStatus;
 use App\Models\Application;
+use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Support\Collection;
 use Maatwebsite\Excel\Concerns\FromCollection;
 use Maatwebsite\Excel\Concerns\WithColumnWidths;
@@ -18,7 +20,7 @@ use PhpOffice\PhpSpreadsheet\Worksheet\Worksheet;
 
 class ScreeningReportExport implements FromCollection, WithColumnWidths, WithDefaultStyles, WithHeadings, WithStyles
 {
-    public function __construct(private readonly array $filters = []) {}
+    public function __construct(protected readonly array $filters = []) {}
 
     public function collection(): Collection
     {
@@ -91,17 +93,36 @@ class ScreeningReportExport implements FromCollection, WithColumnWidths, WithDef
         ];
     }
 
+    /**
+     * The applications in a screening list. The page, its Excel and its PDF all use this,
+     * so an export has exactly the people the page shows, in the same order.
+     *
+     * @param  array{vacancy_id?: string, status?: ?string, statuses?: list<ApplicationStatus>, search?: string, date_from?: string, date_until?: string}  $filters
+     * @return Builder<Application>
+     */
+    public static function applications(array $filters): Builder
+    {
+        return Application::query()
+            ->when($filters['vacancy_id'] ?? null, fn ($q, $id) => $q->where('vacancy_id', $id))
+            ->when($filters['status'] ?? null, fn ($q, $status) => $q->where('status', $status))
+            ->when($filters['statuses'] ?? null, fn ($q, $statuses) => $q->whereIn('status', $statuses))
+            ->when($filters['search'] ?? null, fn ($q, $search) => $q->whereHas('applicant', fn ($applicant) => $applicant
+                ->where('first_name', 'like', "%{$search}%")
+                ->orWhere('last_name', 'like', "%{$search}%")
+                ->orWhere('full_name', 'like', "%{$search}%")))
+            ->when($filters['date_from'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '>=', $date))
+            ->when($filters['date_until'] ?? null, fn ($q, $date) => $q->whereDate('created_at', '<=', $date))
+            ->latest()->orderByDesc('id');
+    }
+
     protected function rows(): Collection
     {
-        $query = Application::query()
-            ->with(['applicant', 'vacancy', 'screener'])
-            ->when(isset($this->filters['vacancy_id']), fn ($q) => $q->where('vacancy_id', $this->filters['vacancy_id']))
-            ->when(isset($this->filters['status']), fn ($q) => $q->where('status', $this->filters['status']))
-            ->when(isset($this->filters['date_from']), fn ($q) => $q->whereDate('created_at', '>=', $this->filters['date_from']))
-            ->when(isset($this->filters['date_until']), fn ($q) => $q->whereDate('created_at', '<=', $this->filters['date_until']));
+        $query = self::applications($this->filters)->with(['applicant', 'vacancy', 'screener']);
 
         $rows = [];
-        foreach ($query->get() as $app) {
+        $applications = $query->get();
+        $extra = $this->extraColumns($applications);
+        foreach ($applications as $app) {
             $vacTitle = trim(($app->vacancy?->title ?? '')."\n".($app->vacancy?->code ?? ''));
 
             $vacQual = collect([
@@ -122,9 +143,21 @@ class ScreeningReportExport implements FromCollection, WithColumnWidths, WithDef
                 $app->status?->getLabel() ?? '',
                 $app->screener?->name ?? '',
                 $app->screened_at ? et_date($app->screened_at, 'Y-m-d') : '',
+                ...($extra[$app->id] ?? []),
             ];
         }
 
         return collect($rows);
+    }
+
+    /**
+     * Cells a more specific list adds at the end of each row, by application id.
+     *
+     * @param  Collection<int, Application>  $applications
+     * @return array<string, list<string>>
+     */
+    protected function extraColumns(Collection $applications): array
+    {
+        return [];
     }
 }

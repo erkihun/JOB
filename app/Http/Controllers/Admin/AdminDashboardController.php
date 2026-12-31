@@ -36,7 +36,7 @@ class AdminDashboardController extends Controller
                 ApplicationStatus::UnderReview,
                 ApplicationStatus::CorrectionRequired,
             ])->count(),
-            'passed_screening' => Application::where('status', ApplicationStatus::PassedScreening)->count(),
+            'passed_screening' => Application::whereIn('status', ApplicationStatus::PASSED_SCREENING_OR_LATER)->count(),
             'selected' => Application::where('status', ApplicationStatus::Selected)->count(),
             'total_vacancies' => Vacancy::count(),
             'closed_vacancies' => Vacancy::whereIn('status', [VacancyStatus::Closed, VacancyStatus::Finalized, VacancyStatus::Cancelled])->count(),
@@ -74,7 +74,7 @@ class AdminDashboardController extends Controller
             ->toArray());
         $genderTotal = max(array_sum($genderDist), 1);
 
-        $genderPassed = $this->remember('dashboard.gender_passed', fn (): array => Application::where('status', ApplicationStatus::PassedScreening)
+        $genderPassed = $this->remember('dashboard.gender_passed', fn (): array => Application::whereIn('status', ApplicationStatus::PASSED_SCREENING_OR_LATER)
             ->join('applicants', 'applications.applicant_id', '=', 'applicants.id')
             ->selectRaw("COALESCE(applicants.gender,'unknown') as gender, count(*) as cnt")
             ->groupBy('applicants.gender')

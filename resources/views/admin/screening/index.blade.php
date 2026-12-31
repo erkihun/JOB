@@ -24,11 +24,25 @@
                          :crumbs="[['label' => __('menus.screening')], ['label' => $pageTitle]]">
         @unless($isQueue)
             @php
-                $exportRoute = $isPassed ? route('admin.screening.passed.export') : route('admin.screening.failed.export');
-                $exportParams = array_filter(['vacancy_id' => request('vacancy_id')]);
+                $exportUrl = fn (array $extra): string => route($isPassed ? 'admin.screening.passed.export' : 'admin.screening.failed.export',
+                    array_filter(request()->only(['vacancy_id', 'search'])) + $extra);
+                $pdfRows = \App\Http\Controllers\Admin\ScreeningController::PDF_ROWS;
+                $pdfParts = (int) ceil($applications->total() / $pdfRows);
             @endphp
-            <a href="{{ $exportRoute }}?{{ http_build_query(array_merge($exportParams, ['format' => 'excel'])) }}" class="btn btn-secondary" data-admin-no-spa>{{ __('messages.report_download_excel') }}</a>
-            <a href="{{ $exportRoute }}?{{ http_build_query(array_merge($exportParams, ['format' => 'pdf'])) }}" class="btn btn-secondary" data-admin-no-spa>{{ __('messages.scr_download_pdf') }}</a>
+            <a href="{{ $exportUrl(['format' => 'excel']) }}" class="btn btn-secondary" data-admin-no-spa>{{ __('messages.report_download_excel') }}</a>
+            @if($pdfParts <= 1)
+            <a href="{{ $exportUrl(['format' => 'pdf']) }}" class="btn btn-secondary" data-admin-no-spa>{{ __('messages.scr_download_pdf') }}</a>
+            @else
+            {{-- A long list is several PDF files; each link says which people it has. --}}
+            <div class="relative" x-data="{ open: false }" @click.outside="open = false" @keydown.escape="open = false">
+                <button type="button" class="btn btn-secondary" @click="open = !open" :aria-expanded="open.toString()" aria-haspopup="menu">{{ __('messages.scr_download_pdf') }} ▾</button>
+                <div x-show="open" x-cloak class="menu" role="menu" style="max-height:60vh; overflow-y:auto">
+                    @foreach(range(1, $pdfParts) as $part)
+                    <a href="{{ $exportUrl(['format' => 'pdf', 'part' => $part]) }}" class="menu-item" role="menuitem" @click="open = false" data-admin-no-spa>PDF {{ ($part - 1) * $pdfRows + 1 }}–{{ min($part * $pdfRows, $applications->total()) }}</a>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         @endunless
     </x-admin.page-header>
 
