@@ -8,11 +8,12 @@ use App\Http\Controllers\Controller;
 use App\Models\HeroSlider;
 use App\Models\RecruitmentAnnouncement;
 use App\Models\Vacancy;
+use App\Services\Notices\NoticeBoard;
 use Illuminate\View\View;
 
 class HomeController extends Controller
 {
-    public function __invoke(): View
+    public function __invoke(NoticeBoard $board): View
     {
         $sliders = HeroSlider::active()->get();
 
@@ -46,12 +47,10 @@ class HomeController extends Controller
             'institutions' => (clone $openVacancies)->whereNotNull('institution_id')->distinct()->count('institution_id'),
         ];
 
-        $announcements = RecruitmentAnnouncement::query()
-            ->publiclyVisible()
-            ->latest('published_at')
-            ->limit(3)
-            ->get();
+        // Urgent notices have their own band at the top of the page.
+        $urgentNotices = $board->urgent(3);
+        $announcements = $board->latest(3);
 
-        return view('public.home', compact('sliders', 'vacancies', 'closingSoon', 'departments', 'announcements', 'stats'));
+        return view('public.home', compact('sliders', 'vacancies', 'closingSoon', 'departments', 'announcements', 'urgentNotices', 'stats'));
     }
 }

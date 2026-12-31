@@ -20,6 +20,7 @@ use App\Http\Controllers\Admin\FinalResultController;
 use App\Http\Controllers\Admin\HeroSliderController;
 use App\Http\Controllers\Admin\InstitutionController as AdminInstitutionController;
 use App\Http\Controllers\Admin\NotificationTemplateController;
+use App\Http\Controllers\Admin\PublicNoticeController;
 use App\Http\Controllers\Admin\ReportsController;
 use App\Http\Controllers\Admin\RoleController;
 use App\Http\Controllers\Admin\ScheduleController;
@@ -44,8 +45,10 @@ use App\Http\Controllers\Auth\UnifiedAuthController;
 use App\Http\Controllers\Public\AnnouncementController as PublicAnnouncementController;
 use App\Http\Controllers\Public\ApplicationTrackingController;
 use App\Http\Controllers\Public\HomeController;
+use App\Http\Controllers\Public\NoticeController;
 use App\Http\Controllers\Public\PublicStorageController;
 use App\Http\Controllers\Public\VacancyController;
+use App\Models\PublicNotice;
 use App\Models\Setting;
 use App\Models\User;
 use Illuminate\Support\Facades\Route;
@@ -91,6 +94,8 @@ Route::get('/storage/{path}', PublicStorageController::class)
 
 Route::get('/announcements', [PublicAnnouncementController::class, 'index'])->name('announcements.index');
 Route::get('/announcements/{announcement}', [PublicAnnouncementController::class, 'show'])->name('announcements.show');
+Route::get('/announcements/notices/{notice}', [NoticeController::class, 'show'])->name('announcements.notices.show');
+Route::get('/announcements/notices/{notice}/file', [NoticeController::class, 'file'])->name('announcements.notices.file');
 
 // Public application tracking (no login required)
 Route::get('/track', [ApplicationTrackingController::class, 'show'])->name('track.show');
@@ -209,6 +214,11 @@ Route::prefix('admin')->name('admin.')->group(function () {
         Route::post('/announcements/{announcement}/extend-deadline', [VacancyAnnouncementController::class, 'extendDeadline'])
             ->middleware(['permission:recruitment-announcements.extend-deadline', 'throttle:10,1'])
             ->name('announcements.extend-deadline');
+
+        // General notices for the public site (exam calls, results, date changes…).
+        Route::resource('notices', PublicNoticeController::class)
+            ->except(['show'])
+            ->middleware('permission:'.PublicNotice::PERMISSION);
 
         Route::resource('hero-sliders', HeroSliderController::class)
             ->except(['show'])

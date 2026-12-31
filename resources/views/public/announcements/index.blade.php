@@ -23,26 +23,30 @@
                 <article class="group relative flex gap-5 rounded-2xl border border-gray-200 bg-white p-5 transition hover:border-brand/50 hover:shadow-card-hover sm:p-6"
                          data-delay="{{ ($loop->index % 3) + 1 }}">
                     {{-- Date block --}}
-                    @if($ann->published_at)
-                    <time datetime="{{ $ann->published_at->toDateString() }}"
+                    @if($ann->publishedAt)
+                    <time datetime="{{ $ann->publishedAt->toDateString() }}"
                           class="hidden w-16 shrink-0 flex-col items-center justify-center rounded-xl bg-brand-muted py-3 text-brand sm:flex">
-                        <span class="text-2xl font-extrabold leading-none tabular-nums">{{ et_date($ann->published_at, 'd') }}</span>
-                        <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide">{{ et_date($ann->published_at, 'M Y') }}</span>
+                        <span class="text-2xl font-extrabold leading-none tabular-nums">{{ et_date($ann->publishedAt, 'd') }}</span>
+                        <span class="mt-1 text-[11px] font-semibold uppercase tracking-wide">{{ et_date($ann->publishedAt, 'M Y') }}</span>
                     </time>
                     @endif
 
                     <div class="min-w-0 flex-1">
                         <p class="mb-1 flex items-center gap-1.5 text-xs text-gray-500 sm:hidden">
                             <x-public.icon name="calendar" class="h-3.5 w-3.5" />
-                            {{ et_date($ann->published_at, 'd M Y') }}
+                            {{ et_date($ann->publishedAt, 'd M Y') }}
+                        </p>
+                        <p class="mb-1.5 flex flex-wrap gap-2">
+                            <span class="badge-{{ $ann->tone }}">{{ $ann->label }}</span>
+                            @if($ann->urgent)<span class="badge-danger">{{ __('notices.urgent') }}</span>@endif
                         </p>
                         <h2 class="text-base font-bold leading-snug text-gray-900 group-hover:text-brand sm:text-lg">
-                            <a href="{{ route('announcements.show', $ann) }}" class="after:absolute after:inset-0 after:rounded-2xl">
-                                {{ $ann->subject }}
+                            <a href="{{ $ann->url }}" class="after:absolute after:inset-0 after:rounded-2xl">
+                                {{ $ann->title }}
                             </a>
                         </h2>
                         <p class="mt-2 line-clamp-2 text-[15px] leading-relaxed text-gray-700">
-                            {{ Str::limit(trim(html_entity_decode(strip_tags($ann->content))), 260) }}
+                            {{ $ann->excerpt(260) }}
                         </p>
                         <span class="mt-3 inline-flex items-center gap-1 text-[15px] font-bold text-brand">
                             {{ __('public.read_more') }}

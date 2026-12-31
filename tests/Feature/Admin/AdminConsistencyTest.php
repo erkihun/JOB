@@ -23,7 +23,7 @@ test('every main admin page uses the shared page header', function (string $rout
         ->assertSee('class="page-header', false)
         ->assertSee('class="page-title"', false);
 })->with([
-    'admin.dashboard', 'admin.institutions.index', 'admin.vacancies.index', 'admin.announcements.index',
+    'admin.dashboard', 'admin.institutions.index', 'admin.vacancies.index', 'admin.announcements.index', 'admin.notices.index',
     'admin.applications.index', 'admin.applicants.index', 'admin.screening.index', 'admin.screening.passed',
     'admin.screening.failed', 'admin.schedules.index', 'admin.schedule-results.index', 'admin.final-results.index',
     'admin.notification-templates.index', 'admin.reports.index', 'admin.users.index', 'admin.roles.index',

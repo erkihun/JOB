@@ -1,0 +1,119 @@
+<?php
+
+declare(strict_types=1);
+
+namespace App\Http\Requests\Admin;
+
+use App\Enums\PublicNoticeType;
+use App\Models\PublicNotice;
+use Carbon\CarbonImmutable;
+use Illuminate\Contracts\Validation\ValidationRule;
+use Illuminate\Foundation\Http\FormRequest;
+use Illuminate\Validation\Rule;
+use Illuminate\Validation\Validator;
+
+class SavePublicNoticeRequest extends FormRequest
+{
+    public function authorize(): bool
+    {
+        return $this->user()?->can(PublicNotice::PERMISSION) ?? false;
+    }
+
+    /**
+     * @return array<string, ValidationRule|array<mixed>|string>
+     */
+    public function rules(): array
+    {
+        $current = $this->notice()?->visible_until?->toDateString();
+
+        return [
+            'type' => ['required', Rule::enum(PublicNoticeType::class)],
+            'title' => ['required', 'array'],
+            'title.am' => ['required', 'string', 'max:255'],
+            'title.en' => ['nullable', 'string', 'max:255'],
+            'content' => ['nullable', 'array'],
+            // A notice may be just a file, such as a scanned letter.
+            'content.am' => [Rule::requiredIf(! $this->willHaveAttachment()), 'nullable', 'string', 'max:200000'],
+            'content.en' => ['nullable', 'string', 'max:200000'],
+            'attachment' => ['nullable', 'file', 'mimes:pdf,jpg,jpeg,png,webp', 'max:5120'],
+            'remove_attachment' => ['boolean'],
+            'is_urgent' => ['boolean'],
+            'mode' => ['required', 'in:hidden,now,schedule'],
+            'publish_date' => ['nullable', 'required_if:mode,schedule', 'date_format:Y-m-d'],
+            'publish_time' => ['nullable', 'required_if:mode,schedule', 'date_format:H:i'],
+            'has_end' => ['boolean'],
+            'visible_until' => ['nullable', 'required_if:has_end,true', 'date_format:Y-m-d',
+                // An ended notice can still be corrected without moving its end date.
+                Rule::when($this->boolean('has_end') && $this->input('visible_until') !== $current, ['after_or_equal:'.PublicNotice::today()])],
+        ];
+    }
+
+    /** @return array<int, callable> */
+    public function after(): array
+    {
+        return [function (Validator $validator): void {
+            $publishAt = $validator->errors()->isEmpty() ? $this->publishAt() : null;
+            if ($publishAt === null) {
+                return;
+            }
+            if ($publishAt->isPast()) {
+                $validator->errors()->add('publish_date', __('notices.schedule_in_future'));
+            } elseif ($this->boolean('has_end') && $this->input('visible_until') < $publishAt->toDateString()) {
+                $validator->errors()->add('visible_until', __('notices.end_after_publish'));
+            }
+        }];
+    }
+
+    /** @return array<string, string> */
+    public function attributes(): array
+    {
+        return [
+            'type' => __('notices.field_type'),
+            'title.am' => __('notices.field_title').' (አማርኛ)',
+            'title.en' => __('notices.field_title').' (English)',
+            'content.am' => __('notices.field_content').' (አማርኛ)',
+            'content.en' => __('notices.field_content').' (English)',
+            'attachment' => __('notices.field_file'),
+            'publish_date' => __('messages.ann_publish_on'),
+            'publish_time' => __('dashboard.table.time'),
+            'visible_until' => __('notices.field_until'),
+        ];
+    }
+
+    /** @return array<string, string> */
+    public function messages(): array
+    {
+        return [
+            'content.am.required' => __('notices.text_or_file'),
+            'publish_date.required_if' => __('notices.schedule_required'),
+            'publish_time.required_if' => __('notices.schedule_required'),
+            'visible_until.required_if' => __('notices.end_required'),
+        ];
+    }
+
+    public function publishAt(): ?CarbonImmutable
+    {
+        return $this->input('mode') !== 'schedule' ? null
+            : CarbonImmutable::createFromFormat('Y-m-d H:i', $this->input('publish_date').' '.$this->input('publish_time'), PublicNotice::TIMEZONE);
+    }
+
+    protected function prepareForValidation(): void
+    {
+        $this->merge([
+            'is_urgent' => $this->boolean('is_urgent'),
+            'has_end' => $this->boolean('has_end'),
+            'remove_attachment' => $this->boolean('remove_attachment'),
+        ]);
+    }
+
+    private function notice(): ?PublicNotice
+    {
+        return $this->route('notice');
+    }
+
+    private function willHaveAttachment(): bool
+    {
+        return $this->hasFile('attachment')
+            || ($this->notice()?->attachment_path !== null && ! $this->boolean('remove_attachment'));
+    }
+}

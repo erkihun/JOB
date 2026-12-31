@@ -43,6 +43,24 @@
     $sectionTitle   = 'text-2xl font-extrabold tracking-tight text-gray-900 sm:text-3xl';
 @endphp
 
+{{-- ════════════════════════════════════════════ URGENT NOTICES ══ --}}
+@if($urgentNotices->isNotEmpty())
+<section class="border-b border-amber-200 bg-amber-50" aria-label="{{ __('notices.urgent_heading') }}">
+    <ul class="mx-auto max-w-7xl px-4 py-2 sm:px-6 lg:px-8">
+        @foreach($urgentNotices as $notice)
+        <li>
+            <a href="{{ $notice->url }}" class="group flex items-center gap-3 py-2 text-amber-900">
+                <x-public.icon name="megaphone" class="h-5 w-5" />
+                <span class="min-w-0 flex-1 text-[15px] font-bold leading-snug group-hover:underline">{{ $notice->label }}: {{ $notice->title }}</span>
+                <span class="hidden shrink-0 text-sm font-semibold sm:block">{{ et_date($notice->publishedAt, 'd M Y') }}</span>
+                <x-public.icon name="arrow-right" class="h-4 w-4" />
+            </a>
+        </li>
+        @endforeach
+    </ul>
+</section>
+@endif
+
 {{-- ══════════════════════════════════════════════════════ HERO ══ --}}
 <section class="relative isolate overflow-hidden bg-ink text-white"
          @if($slides->count() > 1)
@@ -307,11 +325,14 @@
     <div class="grid gap-5 md:grid-cols-3">
         @foreach($announcements as $ann)
         <article class="group relative flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-brand/50 hover:shadow-card-hover">
-            <time datetime="{{ optional($ann->published_at)->toDateString() }}" class="text-sm font-bold text-gray-500">{{ et_date($ann->published_at, 'd M Y') }}</time>
+            <p class="flex flex-wrap items-center gap-2">
+                <time datetime="{{ $ann->publishedAt?->toDateString() }}" class="text-sm font-bold text-gray-500">{{ et_date($ann->publishedAt, 'd M Y') }}</time>
+                <span class="badge-{{ $ann->tone }}">{{ $ann->label }}</span>
+            </p>
             <h3 class="text-lg font-extrabold leading-snug text-gray-900">
-                <a href="{{ route('announcements.show', $ann) }}" class="after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand">{{ $ann->subject }}</a>
+                <a href="{{ $ann->url }}" class="after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand">{{ $ann->title }}</a>
             </h3>
-            <p class="line-clamp-3 text-[15px] leading-relaxed text-gray-600">{{ Str::limit(trim(html_entity_decode(strip_tags($ann->content))), 200) }}</p>
+            <p class="line-clamp-3 text-[15px] leading-relaxed text-gray-600">{{ $ann->excerpt(200) }}</p>
             <span class="mt-auto pt-2 text-[15px] font-bold text-brand">{{ __('public.read_more') }} →</span>
         </article>
         @endforeach

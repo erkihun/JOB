@@ -6,16 +6,14 @@ namespace App\Http\Controllers\Public;
 
 use App\Http\Controllers\Controller;
 use App\Models\RecruitmentAnnouncement;
+use App\Services\Notices\NoticeBoard;
 use Illuminate\View\View;
 
 class AnnouncementController extends Controller
 {
-    public function index(): View
+    public function index(NoticeBoard $board): View
     {
-        $announcements = RecruitmentAnnouncement::query()
-            ->publiclyVisible()
-            ->latest('published_at')
-            ->paginate(12);
+        $announcements = $board->paginate(12);
 
         return view('public.announcements.index', compact('announcements'));
     }
