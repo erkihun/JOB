@@ -54,6 +54,21 @@ test('one edit moves every position of the session and tells everyone called', f
         ->toContain('26 መስከረም 2019')->toContain('ከጠዋቱ 3:00 – 5:00 ሰዓት')->toContain('Hall A');  // previous
 });
 
+test('when only the instructions change the message does not speak of an old, cancelled time', function (): void {
+    ($this->save)(['instruction' => 'ካልኩሌተር ይዘው ይምጡ'])->assertSessionHasNoErrors();
+
+    $change = ($this->changes)()->first();
+    expect(($this->changes)()->count())->toBe(3)
+        ->and($change->subject)->toStartWith('የመመሪያ ማሻሻያ')
+        ->and($change->message)->toContain('አልተቀየሩም')->toContain('ካልኩሌተር ይዘው ይምጡ')->not->toContain('የቀድሞ')->not->toContain('አዲስ፦')
+        ->and(substr_count($change->message, 'Hall A'))->toBe(1);
+
+    // A real change still shows both, so nobody goes to the old place.
+    ($this->save)(['instruction' => 'ካልኩሌተር ይዘው ይምጡ', 'venue' => 'Hall B'])->assertSessionHasNoErrors();
+    $moved = ($this->changes)()->where('message', 'like', '%Hall B%')->first();
+    expect($moved->subject)->toStartWith('የመርሐ ግብር ለውጥ')->and($moved->message)->toContain('የቀድሞው')->toContain('Hall A');
+});
+
 test('a single position can still be changed alone', function (): void {
     ($this->save)(['date' => '2026-10-08'], whole: false)->assertSessionHasNoErrors();
 

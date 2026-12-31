@@ -65,13 +65,26 @@ class RenderNotificationTemplateAction
         $vacancy = $placeholders['vacancy_title'] ?? '';
         $key = $type->value;
 
-        $transKey = "notifications.{$key}.subject";
+        $transKey = $type === NotificationType::ScheduleChanged && $this->sameTimeAndPlace($placeholders)
+            ? "notifications.{$key}.subject_same_time" : "notifications.{$key}.subject";
 
         if (trans()->has($transKey, $locale)) {
             return trans($transKey, ['vacancy' => $vacancy, 'announcement' => $placeholders['announcement'] ?? $vacancy, 'type' => $placeholders['session_type'] ?? ''], $locale);
         }
 
         return $type->label();
+    }
+
+    /** Only the instructions changed: an "old" line equal to the new one reads as a cancelled exam. */
+    private function sameTimeAndPlace(array $placeholders): bool
+    {
+        foreach (['date', 'time', 'venue'] as $key) {
+            if (trim((string) ($placeholders[$key] ?? '')) !== trim((string) ($placeholders["old_{$key}"] ?? ''))) {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     private function defaultBody(NotificationType $type, array $placeholders, string $locale): string
@@ -85,6 +98,8 @@ class RenderNotificationTemplateAction
         $instr = $placeholders['instructions'] ?? '';
         $message = $placeholders['message'] ?? '';
         $remark = $placeholders['remark'] ?? '';
+
+        $same = $this->sameTimeAndPlace($placeholders);   // for a changed schedule
 
         $t = fn (string $key, array $params = []) => trans("notifications.{$key}", $params, $locale);
 
@@ -116,9 +131,9 @@ class RenderNotificationTemplateAction
             ]),
             NotificationType::ScheduleChanged => array_filter([
                 $t("{$type->value}.greeting", ['name' => $name]),
-                $t("{$type->value}.body", ['vacancy' => $vacancy, 'type' => $placeholders['session_type'] ?? '']),
-                $t("{$type->value}.details", ['date' => $date, 'time' => $time, 'venue' => $venue]),
-                $t("{$type->value}.previous", [
+                $t($type->value.($same ? '.body_same_time' : '.body'), ['vacancy' => $vacancy, 'type' => $placeholders['session_type'] ?? '']),
+                $t($type->value.($same ? '.details_same_time' : '.details'), ['date' => $date, 'time' => $time, 'venue' => $venue]),
+                $same ? null : $t("{$type->value}.previous", [
                     'old_date' => $placeholders['old_date'] ?? '',
                     'old_time' => $placeholders['old_time'] ?? '',
                     'old_venue' => $placeholders['old_venue'] ?? '',

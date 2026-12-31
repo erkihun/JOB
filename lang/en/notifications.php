@@ -52,8 +52,11 @@ return [
     ],
     'schedule_changed' => [
         'subject' => 'Schedule change (:type) – :vacancy',
+        'subject_same_time' => 'Updated instructions (:type) – :vacancy',
         'greeting' => 'Dear :name,',
         'body' => 'The schedule you were called to for :vacancy (:type) has changed. Please attend at the new time and place.',
+        'body_same_time' => 'The instructions for :vacancy (:type) have been updated. The date, time and venue have not changed.',
+        'details_same_time' => 'Date: :date | Time: :time | Venue: :venue',
         'details' => 'New: Date: :date | Time: :time | Venue: :venue',
         'previous' => 'Previous (no longer valid): Date: :old_date | Time: :old_time | Venue: :old_venue',
         'instructions' => 'Instructions: :instructions',
