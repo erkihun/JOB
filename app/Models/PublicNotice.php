@@ -98,7 +98,7 @@ class PublicNotice extends Model
 
     public function renderableHtml(): string
     {
-        return app(SanitizeHtml::class)->clean($this->text('content'));
+        return app(SanitizeHtml::class)->forDisplay($this->text('content'));
     }
 
     public function attachmentIsImage(): bool

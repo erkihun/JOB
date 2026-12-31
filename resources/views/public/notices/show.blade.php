@@ -2,6 +2,7 @@
 @section('title', $notice->text('title'))
 
 @section('content')
+@include('public.partials.rich-text-tables')
 
 <x-public.page-header :title="$notice->text('title')"
                       :crumbs="[['label' => __('menus.announcements'), 'url' => route('announcements.index')], ['label' => Str::limit($notice->text('title'), 40)]]"

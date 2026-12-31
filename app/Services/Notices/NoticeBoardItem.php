@@ -40,7 +40,8 @@ final readonly class NoticeBoardItem
         return new self(
             title: $notice->text('title'),
             url: route('announcements.notices.show', $notice),
-            text: self::plain($notice->text('content')),
+            // A notice can be just a file: then its name says what is inside.
+            text: self::plain($notice->text('content')) ?: (string) $notice->attachment_name,
             publishedAt: $notice->published_at?->copy()->setTimezone(PublicNotice::TIMEZONE),
             label: $notice->type->label(),
             tone: $notice->type->tone(),

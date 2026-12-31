@@ -63,5 +63,7 @@ return [
 
     'preview_note' => 'ይህ ቅድመ-እይታ ነው፤ ማስታወቂያው አሁን ለሕዝብ አይታይም።',
     'open_file' => 'ፋይሉን ክፈት',
+    'home_heading' => 'ማስታወቂያዎች',
+    'recruitment_heading' => 'የቅጥር ማስታወቂያዎች',
     'urgent_heading' => 'አስቸኳይ ማስታወቂያዎች',
 ];

@@ -157,9 +157,7 @@ test('the list mixes recruitment announcements and notices, newest first', funct
     PublicNotice::factory()->create(['type' => 'result', 'title' => ['am' => 'የፈተና ውጤት', 'en' => 'Middle results'], 'published_at' => now()->subDays(2)]);
     RecruitmentAnnouncement::factory()->create(['subject' => 'Newest recruitment', 'published_at' => now()->subDay()]);
 
-    foreach (['announcements.index', 'home'] as $page) {
-        $this->get(route($page))->assertOk()->assertSeeInOrder(['Newest recruitment', 'Middle results', 'Oldest recruitment']);
-    }
+    $this->get(route('announcements.index'))->assertOk()->assertSeeInOrder(['Newest recruitment', 'Middle results', 'Oldest recruitment']);
 });
 
 test('the list is split into pages across both kinds', function (): void {
@@ -240,4 +238,45 @@ test('both languages have the same notice texts', function (): void {
     $keys = fn (string $locale) => array_keys(Arr::dot(require lang_path("{$locale}/notices.php")));
 
     expect($keys('am'))->toBe($keys('en'));
+});
+
+test('tables keep their column widths and merged cells, and scroll on narrow screens', function (): void {
+    $table = '<table style="width: 100%;"><colgroup><col style="width: 10%;"><col style="width: 90%;"></colgroup>'
+        .'<tbody><tr><td width="90">ተ.ቁ</td><td width="300">ስም</td></tr><tr><td colspan="2" onclick="x()">ድምር</td></tr></tbody></table>';
+    $this->actingAs($this->admin)->post(route('admin.notices.store'), noticePayload(['content' => ['am' => $table]]))->assertSessionHasNoErrors();
+    $announcement = RecruitmentAnnouncement::factory()->create(['content' => $table]);
+
+    foreach ([route('announcements.notices.show', PublicNotice::sole()), route('announcements.show', $announcement)] as $url) {
+        $html = $this->get($url)->assertOk()->getContent();
+        expect($html)->toContain('<div class="table-scroll"><table')
+            ->and($html)->toMatch('/<col style="width:10%;?"\s*\/?>/')
+            ->and($html)->toContain('<td width="90">ተ.ቁ</td>')
+            ->and($html)->toContain('<td colspan="2">ድምር</td>')
+            ->and($html)->toContain('.announcement-content .table-scroll');
+    }
+
+    // The wrapper is only added for display, so the editor gets the plain table back.
+    expect(PublicNotice::sole()->text('content'))->not->toContain('table-scroll');
+});
+
+test('the home page shows general notices right after the hero, apart from recruitment announcements', function (): void {
+    foreach (range(1, 4) as $day) {
+        PublicNotice::factory()->create(['title' => ['am' => "ማስታወቂያ-{$day}", 'en' => ''], 'is_urgent' => false, 'published_at' => now()->subDays(10 - $day)]);
+    }
+    // Newer recruitment announcements must not push the notices off the page.
+    RecruitmentAnnouncement::factory()->count(3)->create(['subject' => 'የቅጥር-ርዕስ', 'published_at' => now()->subMinute()]);
+
+    $this->withSession(['locale' => 'am'])->get(route('home'))->assertOk()
+        ->assertSeeInOrder(['id="closing-heading"', 'id="notices-heading"', 'ማስታወቂያ-4', 'ማስታወቂያ-3', 'ማስታወቂያ-2', 'id="open-vacancies-heading"', 'id="announcements-heading"', 'የቅጥር-ርዕስ'], false)
+        ->assertDontSee('ማስታወቂያ-1');
+});
+
+test('the home page has no notices section when there is nothing to show', function (): void {
+    $this->get(route('home'))->assertOk()->assertDontSee('notices-heading');
+});
+
+test('a notice that is only a file shows the file name on the home page', function (): void {
+    PublicNotice::factory()->create(['content' => ['am' => '', 'en' => ''], 'attachment_path' => 'notices/a.pdf', 'attachment_name' => 'የተጠሩ ዝርዝር.pdf']);
+
+    $this->get(route('home'))->assertOk()->assertSee('የተጠሩ ዝርዝር.pdf');
 });

@@ -164,6 +164,6 @@ class RecruitmentAnnouncement extends Model
 
     public function renderableHtml(): string
     {
-        return app(SanitizeHtml::class)->clean($this->content);
+        return app(SanitizeHtml::class)->forDisplay($this->content);
     }
 }

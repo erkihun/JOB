@@ -38,21 +38,23 @@ class NoticeBoard
     }
 
     /** @return Collection<int, NoticeBoardItem> */
-    public function latest(int $limit): Collection
+    public function recruitment(int $limit): Collection
     {
-        return $this->items($this->entries()->limit($limit)->get());
+        return RecruitmentAnnouncement::query()->publiclyVisible()
+            ->latest('published_at')->limit($limit)->get()
+            ->toBase()->map(NoticeBoardItem::fromAnnouncement(...));
     }
 
     /** @return Collection<int, NoticeBoardItem> */
-    public function urgent(int $limit): Collection
+    public function notices(int $limit, bool $urgentOnly = false): Collection
     {
         if (! $this->ready()) {
             return collect();
         }
 
-        return PublicNotice::query()->visible()->where('is_urgent', true)
+        return PublicNotice::query()->visible()->when($urgentOnly, fn ($query) => $query->where('is_urgent', true))
             ->latest('published_at')->limit($limit)->get()
-            ->map(NoticeBoardItem::fromNotice(...));
+            ->toBase()->map(NoticeBoardItem::fromNotice(...));
     }
 
     private function entries(): Builder

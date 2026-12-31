@@ -17,6 +17,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Event;
 
 beforeEach(function (): void {
+    useOwnStorageFolder();
     $this->seed(RolesAndPermissionsSeeder::class);
     config(['queue.default' => 'database', 'queue.on_visit' => true, 'mail.default' => 'array']);
     $this->visit = fn (): int => app(WorkQueueAfterVisit::class)->handle();

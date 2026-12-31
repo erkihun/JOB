@@ -63,5 +63,7 @@ return [
 
     'preview_note' => 'This is a preview. The public cannot see this notice now.',
     'open_file' => 'Open the file',
+    'home_heading' => 'Notices',
+    'recruitment_heading' => 'Recruitment announcements',
     'urgent_heading' => 'Urgent notices',
 ];

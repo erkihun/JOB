@@ -184,6 +184,25 @@
     </div>
 </section>
 
+{{-- ═══════════════════════════════════════════ GENERAL NOTICES ══ --}}
+@if($notices->isNotEmpty())
+<section class="mx-auto max-w-7xl px-4 py-10 sm:px-6 lg:px-8" aria-labelledby="notices-heading">
+    <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
+        <h2 id="notices-heading" class="{{ $sectionTitle }}">{{ __('notices.home_heading') }}</h2>
+        <a href="{{ route('announcements.index') }}" class="inline-flex items-center gap-1.5 text-[15px] font-bold text-brand hover:underline">
+            {{ __('public.view_all_announcements') }}
+            <x-public.icon name="arrow-right" class="h-4 w-4" />
+        </a>
+    </div>
+    {{-- One or two notices fill the row instead of leaving empty columns. --}}
+    <div class="grid gap-5 {{ [1 => '', 2 => 'md:grid-cols-2'][$notices->count()] ?? 'md:grid-cols-3' }}">
+        @foreach($notices as $notice)
+        @include('public.partials.notice-card', ['item' => $notice, 'length' => $notices->count() === 1 ? 500 : 200])
+        @endforeach
+    </div>
+</section>
+@endif
+
 {{-- ═══════════════════════════════════════════════ STATS STRIP ══ --}}
 <section class="border-b border-gray-200 bg-white" aria-label="{{ __('public.key_details') }}">
     <dl class="mx-auto grid max-w-7xl grid-cols-2 px-4 sm:px-6 lg:grid-cols-4 lg:px-8">
@@ -316,7 +335,7 @@
 @if($announcements->isNotEmpty())
 <section class="mx-auto max-w-7xl px-4 pt-16 sm:px-6 sm:pt-20 lg:px-8" aria-labelledby="announcements-heading">
     <div class="mb-6 flex flex-wrap items-end justify-between gap-4">
-        <h2 id="announcements-heading" class="{{ $sectionTitle }}">{{ __('public.latest_announcements') }}</h2>
+        <h2 id="announcements-heading" class="{{ $sectionTitle }}">{{ __('notices.recruitment_heading') }}</h2>
         <a href="{{ route('announcements.index') }}" class="inline-flex items-center gap-1.5 text-[15px] font-bold text-brand hover:underline">
             {{ __('public.view_all_announcements') }}
             <x-public.icon name="arrow-right" class="h-4 w-4" />
@@ -324,17 +343,7 @@
     </div>
     <div class="grid gap-5 md:grid-cols-3">
         @foreach($announcements as $ann)
-        <article class="group relative flex flex-col gap-3 rounded-2xl border border-gray-200 bg-white p-6 transition hover:border-brand/50 hover:shadow-card-hover">
-            <p class="flex flex-wrap items-center gap-2">
-                <time datetime="{{ $ann->publishedAt?->toDateString() }}" class="text-sm font-bold text-gray-500">{{ et_date($ann->publishedAt, 'd M Y') }}</time>
-                <span class="badge-{{ $ann->tone }}">{{ $ann->label }}</span>
-            </p>
-            <h3 class="text-lg font-extrabold leading-snug text-gray-900">
-                <a href="{{ $ann->url }}" class="after:absolute after:inset-0 after:rounded-2xl group-hover:text-brand">{{ $ann->title }}</a>
-            </h3>
-            <p class="line-clamp-3 text-[15px] leading-relaxed text-gray-600">{{ $ann->excerpt(200) }}</p>
-            <span class="mt-auto pt-2 text-[15px] font-bold text-brand">{{ __('public.read_more') }} →</span>
-        </article>
+        @include('public.partials.notice-card', ['item' => $ann])
         @endforeach
     </div>
 </section>

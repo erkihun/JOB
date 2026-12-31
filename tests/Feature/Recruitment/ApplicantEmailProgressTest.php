@@ -14,6 +14,7 @@ use Illuminate\Support\Facades\Cache;
 use Illuminate\Support\Facades\DB;
 
 beforeEach(function (): void {
+    useOwnStorageFolder();
     $this->seed(RolesAndPermissionsSeeder::class);
     $this->travelTo('2026-10-01 12:00:00');
     $this->admin = User::factory()->admin()->create(['preferred_locale' => 'am']);

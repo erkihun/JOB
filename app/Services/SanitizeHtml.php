@@ -33,7 +33,9 @@ class SanitizeHtml
             'ul[style],ol[style|type|start],li[style],'.
             'table[style|border|width|cellpadding|cellspacing],'.
             'thead[style],tbody[style],tfoot[style],'.
-            'tr[style],th[style|colspan|rowspan|scope],td[style|colspan|rowspan],'.
+            // Column widths: TinyMCE writes them on <col>, Word on the cells.
+            'colgroup[style|span|width],col[style|span|width],'.
+            'tr[style],th[style|colspan|rowspan|scope|width],td[style|colspan|rowspan|width],'.
             'caption,'.
             'img[src|alt|width|height|style|class|title]'
         );
@@ -95,5 +97,11 @@ class SanitizeHtml
     public function clean(?string $html): string
     {
         return $this->purifier->purify($html ?? '');
+    }
+
+    /** Clean HTML for a public page; each table scrolls sideways when a phone is too narrow for it. */
+    public function forDisplay(?string $html): string
+    {
+        return str_replace(['<table', '</table>'], ['<div class="table-scroll"><table', '</table></div>'], $this->clean($html));
     }
 }

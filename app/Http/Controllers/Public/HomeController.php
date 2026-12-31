@@ -48,9 +48,10 @@ class HomeController extends Controller
         ];
 
         // Urgent notices have their own band at the top of the page.
-        $urgentNotices = $board->urgent(3);
-        $announcements = $board->latest(3);
+        $urgentNotices = $board->notices(3, urgentOnly: true);
+        $notices = $board->notices(3);
+        $announcements = $board->recruitment(3);
 
-        return view('public.home', compact('sliders', 'vacancies', 'closingSoon', 'departments', 'announcements', 'urgentNotices', 'stats'));
+        return view('public.home', compact('sliders', 'vacancies', 'closingSoon', 'departments', 'announcements', 'notices', 'urgentNotices', 'stats'));
     }
 }
